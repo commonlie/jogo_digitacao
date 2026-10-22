@@ -43,7 +43,3 @@ while running:
     desenhar(screen, fonte, text, enemies_life, inimigo_derrotado(enemies_life))
 
 pygame.quit()
-
-
-
-#vo estuprar carlos
