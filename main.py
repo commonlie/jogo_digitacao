@@ -35,11 +35,11 @@ while running:
             #Enter = "lançar a habilidade" 
 
             elif event.key == pygame.K_RETURN:      
-                enemies_life = usar_habilidade(text, enemies_life)
+                enemies_life, players_mana = usar_habilidade(text, enemies_life, players_mana)
                 text = ""
             else:
                 text += event.unicode
 
-    desenhar(screen, fonte, text, enemies_life, inimigo_derrotado(enemies_life))
+    desenhar(screen, fonte, text, enemies_life, players_mana, inimigo_derrotado(enemies_life))
 
 pygame.quit()
