@@ -29,6 +29,9 @@ def calculo_dano_elemental(ataque, defesa, elemento_ataque, elemento_defesa):
 
     return dano_final, efeito
 
+#FINALIZADA ATE O MOMENTO, REVISÃO PARA DAR COMO ENTREGUE E VERIFICAR INTERAÇÃO DURANTE JOGO
+
+
 
 
     

@@ -3,8 +3,9 @@ import random
 from elementos import calculo_dano_elemental
 
 
+
 class Entidades:
-    def __init__(self, nome, vida, mana, ataque, defesa, elemento, critico, esquiva, caminho_sprite, pos=(0, 0)):
+    def __init__(self, nome, vida, mana, ataque, defesa, elemento, critico, esquiva, caminho_sprite=None, pos=(0, 0)):
         self.nome = nome
         self.vida = vida
         self.vida_max = vida
@@ -19,7 +20,14 @@ class Entidades:
         self.esquiva = esquiva
 
         # Parte visual do Pygame
-        self.image = pygame.image.load(caminho_sprite).convert_alpha()
+        # self.image = pygame.image.load(caminho_sprite).convert_alpha()
+        # self.rect = self.image.get_rect(topleft=pos)
+
+        if caminho_sprite:
+            self.image = pygame.image.load(caminho_sprite).convert_alpha()
+        else:
+            self.image = pygame.Surface((80, 80))
+            self.image.fill((180, 70, 70))
         self.rect = self.image.get_rect(topleft=pos)
 
     def esta_vivo(self):
@@ -37,9 +45,11 @@ class Entidades:
             return True
         return False
 
-    def recuperar_mana(self, quantidade=20):
+    def recuperar_mana(self, quantidade = 15):
+        mana_anterior = self.mana
         self.mana = min(self.mana_max, self.mana + quantidade)
-        return self.mana
+        mana_recuperada = self.mana - mana_anterior
+        return f"{self.nome} recuperou {mana_recuperada} de mana!"
 
     def calcular_ataque_total(self):
         foi_critico = random.uniform(0, 100) < self.critico #defini se foi critico 
@@ -56,7 +66,7 @@ class Entidades:
         if status == "Esquivou!":
             return f"{alvo.nome} esquivou do ataque de {self.nome}!"
         
-        detalhes = []#adiciona os avisos de golpe CRITICO! e SUPER EFETIVO!
+        detalhes = []
         if foi_critico:
             detalhes.append("Crítico!")
         if status:
@@ -78,6 +88,11 @@ class Entidades:
         self.vida = max(0, self.vida - dano_final)
         return dano_final, efeito
 
-    
-
-
+    def conjurar(self, alvo, custo_mana, multiplicador=1.0, tipo="ataque"):
+        if self.uso_mana(custo_mana):
+            if tipo == "ataque":
+                return self.atacar(alvo, multiplicador)
+            elif tipo == "curar":
+                valor_cura = int(self.ataque * multiplicador)
+                return alvo.curar(valor_cura)
+        return None
