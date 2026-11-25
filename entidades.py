@@ -13,6 +13,7 @@ class Entidades:
         self.ataque = ataque
         self.defesa = defesa
         self.elemento = elemento
+        self.defendendo = False
 
 
         self.critico = critico
