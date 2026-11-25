@@ -79,6 +79,15 @@ class Entidades:
         self.vida = max(0, self.vida - dano_final)
         return dano_final, efeito
 
+    def conjurar(self, alvo, custo_mana, multiplicador=1.0, tipo="ataque"):
+        if self.uso_mana(custo_mana):
+            if tipo == "ataque":
+                return self.atacar(alvo, multiplicador)
+            elif tipo == "curar":
+                valor_cura = int(self.ataque * multiplicador)
+                return alvo.curar(valor_cura)
+        return None
+
     
 
 
