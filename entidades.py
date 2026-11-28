@@ -2,9 +2,10 @@ import pygame
 import random 
 from elementos import calculo_dano_elemental
 
+CORES_ELEMENTO = {"fogo": (220, 70, 40), "agua": (60, 120, 230), "terra": (140, 100, 60)}
 
 class Entidades:
-    def __init__(self, nome, vida, mana, ataque, defesa, elemento, critico, esquiva, caminho_sprite, pos=(0, 0)):
+    def __init__(self, nome, vida, mana, ataque, defesa, elemento, critico, esquiva, caminho_sprite=None, pos=(0, 0)):
         self.nome = nome
         self.vida = vida
         self.mana = mana
@@ -17,11 +18,15 @@ class Entidades:
         self.esquiva = esquiva
 
         # Parte visual do Pygame
-        self.image = pygame.image.load(caminho_sprite).convert_alpha()
+        if caminho_sprite:
+            self.image = pygame.image.load(caminho_sprite).convert_alpha()
+        else:
+            self.image = pygame.Surface((50, 50))
+            self.image.fill(CORES_ELEMENTO.get(elemento, (200, 60, 60)))
         self.rect = self.image.get_rect(topleft=pos)
 
     def esta_vivo(self):
-        return self.hp > 0
+        return self.vida > 0
 
     def uso_mana(self, custo):
         if self.mana >= custo:
@@ -62,17 +67,13 @@ class Entidades:
         return f"{self.nome} causou {dano_final} de dano em {alvo.nome}.{extra}"
    
     def receber_dano(self, ataque_bruto, elemento_ataque="neutro"):
-        if random.randint(0, 100) <= self.esquiva:
-            return 0
-
+        if random.randint(1, 100) <= self.esquiva:
+            return 0, "Esquivou!"
         dano_final = calculo_dano_elemental(
-            ataque = ataque_bruto,
-            defesa = self.defesa,
-            elemento_ataque = elemento_ataque,
-            elemento_defesa = self.elemento
-        )
-        self.hp = max(0, self.hp - dano_final)
-        return dano_final
+            ataque=ataque_bruto, defesa=self.defesa,
+            elemento_ataque=elemento_ataque, elemento_defesa=self.elemento)
+        self.vida = max(0, self.vida - dano_final)
+        return dano_final, ""
 
     
 

@@ -1,7 +1,9 @@
 import pygame
-from batalha import usar_habilidade, inimigo_derrotado
+from batalha import usar_habilidade, inimigo_derrotado, turno_inimigo
 from desenho import desenhar_menu, desenhar_mapa, desenhar, desenhar_fim
 from inimigos import criar_ondas, MANA_MAXIMA
+from elementos import calculo_dano_elemental
+from entidades import Entidades
 
 pygame.init()
 
@@ -14,11 +16,15 @@ fonte_pequena = pygame.font.Font(None, 30)
 VELOCIDADE = 5                                        # pixels que o jogador anda por quadro
 POSICAO_INICIAL = (50, 275)                           # onde o jogador nasce no mapa
 
+
+
 # ---------- ESTADO DO JOGO (tudo que muda durante a partida) ----------
 tela = "menu"                       # em qual tela estamos: "menu", "mapa", "batalha" ou "fim"
 running = True                      # "interruptor" do jogo
 text = ""                           # o que o jogador digitou até agora (na batalha)
-players_mana = MANA_MAXIMA          # mana do jogador
+
+mensagem = ""
+heroi = Entidades("Herói", 100, MANA_MAXIMA, 20, 3, "fogo", 15, 10, pos=(50, 275))
 
 jogador = pygame.Rect(POSICAO_INICIAL[0], POSICAO_INICIAL[1], 40, 40)   # retângulo do jogador no mapa
 
@@ -45,11 +51,11 @@ while running:
             # na tela "mapa" não tem nada aqui: andar é tratado mais abaixo (teclas seguradas)
 
             elif tela == "batalha":
-                if inimigo_derrotado(inimigo_atual["vida"]):
+                if inimigo_derrotado(inimigo_atual):
                     # inimigo morreu: o único botão que vale é ENTER, pra voltar ao mapa
                     if event.key == pygame.K_RETURN:
                         inimigos.remove(inimigo_atual)    # tira o inimigo derrotado do mapa
-                        players_mana = MANA_MAXIMA        # (provisório) recupera a mana
+                        heroi.mana = MANA_MAXIMA        # (provisório) recupera a mana
                         tela = "mapa"
 
                         # se não sobrou ninguém no mapa, vem a próxima onda
@@ -65,9 +71,9 @@ while running:
                     text = text[:-1]                  # apaga a última letra
                 elif event.key == pygame.K_RETURN:
                     # Enter = "lançar a habilidade" no inimigo da batalha.
-                    # inimigo_atual é um dicionário: mudar a "vida" dele aqui também muda
-                    # o inimigo que está na lista "inimigos" (é o MESMO dicionário).
-                    inimigo_atual["vida"], players_mana = usar_habilidade(text, inimigo_atual["vida"], players_mana)
+                    mensagem = usar_habilidade(text, heroi, inimigo_atual)
+                    if mensagem != "" and not inimigo_derrotado(inimigo_atual):
+                       mensagem += "  |  " + turno_inimigo(inimigo_atual, heroi)
                     text = ""
                 else:
                     text += event.unicode             # qualquer outra tecla vira letra
@@ -94,9 +100,10 @@ while running:
 
         # o jogador encostou em algum inimigo? colliderect = "esses dois retângulos se sobrepõem?"
         for inimigo in inimigos:
-            if jogador.colliderect(inimigo["rect"]):
+            if jogador.colliderect(inimigo.rect):
                 inimigo_atual = inimigo               # guarda QUEM é o adversário
                 text = ""                             # limpa o que estava digitado
+                mensagem = ""                         
                 tela = "batalha"
                 break                                 # já achou um, não precisa olhar os outros
 
@@ -106,11 +113,11 @@ while running:
     elif tela == "mapa":
         desenhar_mapa(screen, fonte_pequena, jogador, inimigos)
     elif tela == "batalha":
-        desenhar(screen, fonte, text, inimigo_atual["vida"], players_mana,
-                 inimigo_derrotado(inimigo_atual["vida"]), inimigo_atual["nome"])
+        desenhar(screen, fonte, fonte_pequena, text, inimigo_atual, heroi, mensagem)
     elif tela == "fim":
         desenhar_fim(screen, fonte)
 
     clock.tick(60)                                    # espera o tempo certo pra manter 60 quadros/s
 
 pygame.quit()
+

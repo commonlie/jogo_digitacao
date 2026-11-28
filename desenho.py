@@ -20,9 +20,9 @@ def desenhar_mapa(screen, fonte_pequena, jogador, inimigos):
 
     # percorre a lista de inimigos que ainda estão vivos no mapa
     for inimigo in inimigos:
-        pygame.draw.rect(screen, inimigo["cor"], inimigo["rect"])  # o corpo do inimigo
-        nome = fonte_pequena.render(inimigo["nome"], True, (255, 255, 255))
-        screen.blit(nome, (inimigo["rect"].x, inimigo["rect"].y - 22))  # nome em cima dele
+        screen.blit(inimigo.image, inimigo.rect)
+        nome = fonte_pequena.render(inimigo.nome, True, (255, 255, 255))
+        screen.blit(nome, (inimigo.rect.x, inimigo.rect.y - 22))
 
     pygame.draw.rect(screen, (240, 220, 80), jogador)  # o jogador (quadrado amarelo)
 
@@ -32,27 +32,37 @@ def desenhar_mapa(screen, fonte_pequena, jogador, inimigos):
     pygame.display.flip()
 
 
-def desenhar(screen, fonte, text, enemies_life, mana, enemy_defeated, nome_inimigo):
+def desenhar(screen, fonte, fonte_pequena, text, inimigo, heroi, mensagem):
     # tela de BATALHA (a sua função de antes, com o nome do inimigo no final)
     screen.fill((30, 30, 60))
 
-    nome_image = fonte.render(nome_inimigo, True, (255, 200, 80))
+    # herói à esquerda, inimigo à direita
+    screen.blit(heroi.image, (150, 200))
+    screen.blit(inimigo.image, (550, 200))
+
+    # nome e vida de cada um embaixo do seu boneco
+    screen.blit(fonte_pequena.render(f"{heroi.nome}  Vida: {heroi.vida}", True, (255,255,255)), (150, 160))
+    screen.blit(fonte_pequena.render(f"{inimigo.nome}  Vida: {inimigo.vida}", True, (255,255,255)), (550, 160))
+
+    nome_image = fonte.render(inimigo.nome, True, (255, 200, 80))
     screen.blit(nome_image, (5, 5))
 
     image = fonte.render(text, True, (255, 0, 0))
     screen.blit(image, (5, 500))
 
-    if enemy_defeated:
+    if not inimigo.esta_vivo():
         win_image = fonte.render("Inimigo derrotado!", True, (0, 255, 0))
         screen.blit(win_image, (5, 300))
         continua_image = fonte.render("ENTER para continuar", True, (255, 255, 255))
         screen.blit(continua_image, (5, 360))
 
     # max(0, ...) pra nunca aparecer vida negativa na tela
-    life_image = fonte.render(f"Vida: {max(0, enemies_life)}", True, (255, 255, 255))
+    life_image = fonte.render(f"Vida: {inimigo.vida}", True, (255, 255, 255))
     screen.blit(life_image, (5, 50))
-    mana_image = fonte.render(f"Mana: {mana}", True, (80, 160, 255))
+    mana_image = fonte.render(f"Mana: {heroi.mana}", True, (80, 160, 255))
     screen.blit(mana_image, (5, 100))
+
+    screen.blit(fonte_pequena.render(mensagem, True, (255, 255, 255)), (5, 450))
 
     pygame.display.flip()
 

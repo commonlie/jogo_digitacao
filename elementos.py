@@ -14,7 +14,7 @@ TABELA_ELEMENTAL = {
 }
 
 def calculo_dano_elemental(ataque, defesa, elemento_ataque, elemento_defesa):
-    mult_atk, mult_def = TABELA_ELEMENTAL(elemento_ataque, {}).get(elemento_defesa, (1.0, 1.0))
+    mult_atk, mult_def = TABELA_ELEMENTAL.get(elemento_ataque, {}).get(elemento_defesa, (1.0, 1.0))
 
     ataque_efetivo = ataque * mult_atk
     defesa_efetiva = defesa * mult_def

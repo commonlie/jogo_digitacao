@@ -1,10 +1,20 @@
-def usar_habilidade(nome, vida_inimigo, mana):
-    # recebe o texto digitado e a vida atual, e devolve a vida nova
-    if nome.lower() == "bola de fogo" and mana >= 5:
-        vida_inimigo -= 20
-        mana -= 5
-    return (vida_inimigo, mana)
+import random
 
+def usar_habilidade(nome, atacante, alvo):
+    if nome.lower() == "bola de fogo" and atacante.uso_mana(5):
+        return atacante.atacar(alvo, elemento_ataque="fogo")
+    return ""
 
-def inimigo_derrotado(vida_inimigo):
-    return vida_inimigo <= 0  # devolve True ou False
+HABILIDADES_INIMIGO = {
+    "fogo":  [("Chama Fraca", "fogo")],
+    "agua":  [("Jato d'Água", "agua")],
+    "terra": [("Pedrada", "terra")],
+}
+
+def turno_inimigo(inimigo, heroi):
+    nome, tipo = random.choice(HABILIDADES_INIMIGO[inimigo.elemento])
+    resultado = inimigo.atacar(heroi, elemento_ataque=tipo)
+    return f"{inimigo.nome} usou {nome}! {resultado}"
+
+def inimigo_derrotado(inimigo):
+    return not inimigo.esta_vivo()

@@ -1,36 +1,19 @@
-import pygame
+from entidades import Entidades
 
-# Mana do jogador no começo do jogo e depois de cada vitória.
-# (Provisório: quando existir o turno do inimigo e a vida do jogador, a gente ajusta.)
-MANA_MAXIMA = 20
+MANA_MAXIMA = 30
 
 
 def criar_ondas():
-    """
-    Devolve uma lista de ONDAS. Cada onda é uma lista de inimigos.
-
-    Cada inimigo é um dicionário com tudo que o jogo precisa saber sobre ele:
-    nome, tipo (pra tabela de elementos do seu amigo), vida, cor e rect.
-
-    O "rect" é o retângulo do inimigo no mapa: pygame.Rect(x, y, largura, altura).
-    É ele que o jogador encosta pra começar a batalha.
-
-    Por que uma FUNÇÃO e não só uma lista solta? Porque a vida dos inimigos muda
-    durante o jogo. Chamando a função a gente sempre recebe inimigos "novinhos".
-    """
+    # nome, vida, mana, ataque, defesa, elemento, crítico%, esquiva%
     onda_basicos = [
-        {"nome": "Goblin de Fogo",  "tipo": "fogo",  "vida": 40, "cor": (220, 70, 40),  "rect": pygame.Rect(250, 270, 50, 50)},
-        {"nome": "Goblin de Água",  "tipo": "agua",  "vida": 40, "cor": (60, 120, 230), "rect": pygame.Rect(450, 100, 50, 50)},
-        {"nome": "Goblin de Terra", "tipo": "terra", "vida": 40, "cor": (140, 100, 60), "rect": pygame.Rect(450, 450, 50, 50)},
+        Entidades("Goblin de Fogo",  40, 0, 10, 2, "fogo",  10, 5, pos=(250, 270)),
+        Entidades("Goblin de Água",  40, 0, 10, 2, "agua",  10, 5, pos=(450, 100)),
+        Entidades("Goblin de Terra", 40, 0, 10, 2, "terra", 10, 5, pos=(450, 450)),
     ]
-
     onda_mini_boss = [
-        {"nome": "Mini Boss: Golem", "tipo": "terra", "vida": 60, "cor": (110, 80, 40), "rect": pygame.Rect(600, 250, 80, 80)},
+        Entidades("Mini Boss: Golem", 60, 0, 15, 4, "terra", 10, 5, pos=(600, 250)),
     ]
-
     onda_boss = [
-        {"nome": "Boss Final: Dragão", "tipo": "fogo", "vida": 80, "cor": (170, 20, 20), "rect": pygame.Rect(600, 230, 120, 120)},
+        Entidades("Boss Final: Dragão", 70, 0, 20, 2, "fogo", 15, 5, pos=(600, 230)),
     ]
-
-    # a ordem da lista é a ordem do jogo: 3 inimigos -> mini boss -> boss
     return [onda_basicos, onda_mini_boss, onda_boss]
