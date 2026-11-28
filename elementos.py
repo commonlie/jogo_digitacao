@@ -20,8 +20,14 @@ def calculo_dano_elemental(ataque, defesa, elemento_ataque, elemento_defesa):
     defesa_efetiva = defesa * mult_def
     dano_final = max(1, int(ataque_efetivo - defesa_efetiva))
 
-    #PODE SER COLOCADO UMA MENSAGEM DE EFEITO PARA SUPER EFETIVO OU POUCO EFETIVO
-    return dano_final
+    if mult_atk > 1.0:
+        efeito = "Super efetivo!"
+    elif mult_atk < 1.0:
+        efeito = "Pouco efetivo..."
+    else:
+        efeito = ""
+
+    return dano_final, efeito
 
 
 

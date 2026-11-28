@@ -1,6 +1,23 @@
 import pygame  # cada função de desenho termina com pygame.display.flip()
 
 
+def quebrar_texto(fonte, texto, largura):
+    # Divide um texto comprido em várias linhas que cabem em "largura" pixels.
+    # fonte.size(texto) devolve (largura, altura) que o texto ocuparia na tela.
+    linhas = []
+    for pedaco in texto.split("  |  "):          # cada "  |  " já começa uma linha nova
+        atual = ""
+        for palavra in pedaco.split(" "):
+            teste = (atual + " " + palavra).strip()
+            if fonte.size(teste)[0] <= largura:
+                atual = teste
+            else:
+                linhas.append(atual)
+                atual = palavra
+        linhas.append(atual)
+    return linhas
+
+
 def desenhar_menu(screen, fonte, fonte_pequena):
     screen.fill((20, 20, 40))
 
@@ -11,6 +28,37 @@ def desenhar_menu(screen, fonte, fonte_pequena):
 
     ajuda = fonte_pequena.render("Aperte ENTER para começar", True, (200, 200, 200))
     screen.blit(ajuda, ajuda.get_rect(center=(400, 320)))
+
+    pygame.display.flip()
+
+
+def desenhar_classe(screen, fonte, fonte_pequena, classes, habilidades):
+    # Tela de escolha de classe: três colunas, uma por elemento, com as 4 habilidades de cada.
+    screen.fill((20, 20, 40))
+
+    titulo = fonte.render("ESCOLHA SUA CLASSE", True, (255, 255, 255))
+    screen.blit(titulo, titulo.get_rect(center=(400, 50)))
+
+    for i, classe in enumerate(classes):
+        centro_x = 140 + i * 260                                   # 140, 400, 660
+
+        quadrado = pygame.Rect(0, 0, 70, 70)
+        quadrado.center = (centro_x, 140)
+        pygame.draw.rect(screen, classe["cor"], quadrado)          # o "boneco" da classe
+
+        nome = fonte_pequena.render(f"{i + 1} - {classe['nome']}", True, (255, 255, 255))
+        screen.blit(nome, nome.get_rect(center=(centro_x, 205)))
+
+        # as 4 habilidades da classe, lidas da tabela habilidades.py
+        y = 250
+        for nome_hab, dados in habilidades[classe["elemento"]].items():
+            texto = fonte_pequena.render(f"{nome_hab} ({dados['custo']})", True, (200, 200, 200))
+            screen.blit(texto, texto.get_rect(center=(centro_x, y)))
+            y += 32
+
+    ajuda = fonte_pequena.render("Aperte 1, 2 ou 3   |   o número entre parênteses é o custo de mana",
+                                 True, (255, 255, 120))
+    screen.blit(ajuda, ajuda.get_rect(center=(400, 520)))
 
     pygame.display.flip()
 
@@ -32,37 +80,85 @@ def desenhar_mapa(screen, fonte_pequena, jogador, inimigos):
     pygame.display.flip()
 
 
-def desenhar(screen, fonte, fonte_pequena, text, inimigo, heroi, mensagem):
-    # tela de BATALHA (a sua função de antes, com o nome do inimigo no final)
+def desenhar(screen, fonte, fonte_pequena, text, inimigo, heroi, mensagem, habilidades, tempo_restante):
+    # tela de BATALHA
     screen.fill((30, 30, 60))
 
     # herói à esquerda, inimigo à direita
     screen.blit(heroi.image, (150, 200))
     screen.blit(inimigo.image, (550, 200))
 
-    # nome e vida de cada um embaixo do seu boneco
-    screen.blit(fonte_pequena.render(f"{heroi.nome}  Vida: {heroi.vida}", True, (255,255,255)), (150, 160))
-    screen.blit(fonte_pequena.render(f"{inimigo.nome}  Vida: {inimigo.vida}", True, (255,255,255)), (550, 160))
+    # nome e vida de cada um em cima do seu boneco
+    heroi_label = fonte_pequena.render(f"{heroi.nome}  Vida: {heroi.vida}/{heroi.vida_max}", True, (255, 255, 255))
+    screen.blit(heroi_label, (150, 160))
+    inimigo_label = fonte_pequena.render(f"{inimigo.nome}  Vida: {inimigo.vida}", True, (255, 255, 255))
+    screen.blit(inimigo_label, inimigo_label.get_rect(topright=(795, 160)))
 
     nome_image = fonte.render(inimigo.nome, True, (255, 200, 80))
     screen.blit(nome_image, (5, 5))
 
-    image = fonte.render(text, True, (255, 0, 0))
-    screen.blit(image, (5, 500))
+    life_image = fonte.render(f"Vida: {inimigo.vida}", True, (255, 255, 255))
+    screen.blit(life_image, (5, 50))
+    mana_image = fonte.render(f"Mana: {heroi.mana}/{heroi.mana_max}", True, (80, 160, 255))
+    screen.blit(mana_image, (5, 100))
 
-    if not inimigo.esta_vivo():
+    if inimigo.esta_vivo():
+        # contador do turno: fica vermelho nos últimos 3 segundos
+        cor_tempo = (255, 80, 80) if tempo_restante <= 3 else (255, 255, 255)
+        tempo_image = fonte_pequena.render(f"Tempo: {tempo_restante}s", True, cor_tempo)
+        screen.blit(tempo_image, tempo_image.get_rect(topright=(795, 8)))
+    else:
         win_image = fonte.render("Inimigo derrotado!", True, (0, 255, 0))
         screen.blit(win_image, (5, 300))
         continua_image = fonte.render("ENTER para continuar", True, (255, 255, 255))
         screen.blit(continua_image, (5, 360))
 
-    # max(0, ...) pra nunca aparecer vida negativa na tela
-    life_image = fonte.render(f"Vida: {inimigo.vida}", True, (255, 255, 255))
-    screen.blit(life_image, (5, 50))
-    mana_image = fonte.render(f"Mana: {heroi.mana}", True, (80, 160, 255))
-    screen.blit(mana_image, (5, 100))
+    # lista de habilidades da classe (nome e custo), pra lembrar o que digitar
+    screen.blit(fonte_pequena.render("Habilidades:", True, (255, 200, 80)), (480, 270))
+    y = 298
+    for nome_hab, dados in habilidades.items():
+        linha = fonte_pequena.render(f"{nome_hab} ({dados['custo']})", True, (200, 200, 200))
+        screen.blit(linha, (480, y))
+        y += 26
 
-    screen.blit(fonte_pequena.render(mensagem, True, (255, 255, 255)), (5, 450))
+    # o que aconteceu no último turno (quebrado em linhas pra caber na janela)
+    y = 430
+    for linha in quebrar_texto(fonte_pequena, mensagem, 790)[:4]:
+        screen.blit(fonte_pequena.render(linha, True, (255, 255, 255)), (5, y))
+        y += 26
+
+    image = fonte.render("> " + text, True, (255, 0, 0))
+    screen.blit(image, (5, 540))
+
+    pygame.display.flip()
+
+
+def desenhar_cartas(screen, fonte, fonte_pequena, cartas):
+    # tela de escolha de carta: 3 cartas lado a lado
+    screen.fill((25, 20, 45))
+
+    titulo = fonte.render("ESCOLHA UMA CARTA", True, (255, 255, 120))
+    screen.blit(titulo, titulo.get_rect(center=(400, 60)))
+
+    for i, carta in enumerate(cartas):
+        caixa = pygame.Rect(50 + i * 250, 140, 220, 300)
+        pygame.draw.rect(screen, (50, 45, 90), caixa)                    # fundo da carta
+        pygame.draw.rect(screen, (255, 255, 120), caixa, 3)              # borda
+
+        numero = fonte.render(str(i + 1), True, (255, 255, 120))
+        screen.blit(numero, numero.get_rect(center=(caixa.centerx, caixa.y + 40)))
+
+        y = caixa.y + 90
+        for linha in quebrar_texto(fonte_pequena, carta["nome"], 200):
+            screen.blit(fonte_pequena.render(linha, True, (255, 255, 255)), (caixa.x + 10, y))
+            y += 28
+        y += 12
+        for linha in quebrar_texto(fonte_pequena, carta["descricao"], 200):
+            screen.blit(fonte_pequena.render(linha, True, (200, 200, 200)), (caixa.x + 10, y))
+            y += 28
+
+    ajuda = fonte_pequena.render("Aperte 1, 2 ou 3 para escolher", True, (255, 255, 255))
+    screen.blit(ajuda, ajuda.get_rect(center=(400, 500)))
 
     pygame.display.flip()
 
@@ -77,3 +173,15 @@ def desenhar_fim(screen, fonte):
     screen.blit(ajuda, ajuda.get_rect(center=(400, 340)))
 
     pygame.display.flip()
+
+
+def desenhar_derrota(screen, fonte):
+    screen.fill((40, 15, 15))                                   # fundo vermelho bem escuro
+
+    titulo = fonte.render("VOCÊ MORREU!", True, (255, 80, 80))  # texto em vermelho claro
+    screen.blit(titulo, titulo.get_rect(center=(400, 250)))     # centralizado na janela
+
+    ajuda = fonte.render("ENTER para sair", True, (255, 255, 255))
+    screen.blit(ajuda, ajuda.get_rect(center=(400, 340)))       # logo abaixo do título
+
+    pygame.display.flip()                                       # mostra tudo que foi desenhado

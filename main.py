@@ -1,8 +1,11 @@
+import math
 import pygame
-from batalha import usar_habilidade, inimigo_derrotado, turno_inimigo
-from desenho import desenhar_menu, desenhar_mapa, desenhar, desenhar_fim
+from batalha import usar_habilidade, encerrar_turno, inimigo_derrotado
+from desenho import (desenhar_menu, desenhar_classe, desenhar_mapa, desenhar,
+                     desenhar_cartas, desenhar_fim, desenhar_derrota)
+from habilidades import HABILIDADES, CLASSES
+from cartas import sortear_cartas, aplicar_carta
 from inimigos import criar_ondas, MANA_MAXIMA
-from elementos import calculo_dano_elemental
 from entidades import Entidades
 
 pygame.init()
@@ -15,16 +18,20 @@ fonte_pequena = pygame.font.Font(None, 30)
 
 VELOCIDADE = 5                                        # pixels que o jogador anda por quadro
 POSICAO_INICIAL = (50, 275)                           # onde o jogador nasce no mapa
-
-
+TEMPO_TURNO = 10                                      # segundos que o jogador tem pra agir em cada turno
 
 # ---------- ESTADO DO JOGO (tudo que muda durante a partida) ----------
-tela = "menu"                       # em qual tela estamos: "menu", "mapa", "batalha" ou "fim"
+# telas: "menu", "classe", "mapa", "batalha", "cartas", "fim" e "derrota"
+tela = "menu"                       # em qual tela estamos
 running = True                      # "interruptor" do jogo
 text = ""                           # o que o jogador digitou até agora (na batalha)
+mensagem = ""                       # o que aconteceu no último turno
 
-mensagem = ""
-heroi = Entidades("Herói", 100, MANA_MAXIMA, 20, 3, "fogo", 15, 10, pos=(50, 275))
+heroi = None                        # o herói só é criado depois que o jogador escolhe a classe
+habilidades_heroi = {}              # as 4 habilidades da classe escolhida (vem de habilidades.py)
+bonus = {"tolerancia": 0, "tempo": TEMPO_TURNO}   # coisas que as cartas mudam e não existem no Entidades
+cartas_oferecidas = []              # as 3 cartas que aparecem na tela de cartas
+inicio_turno = 0                    # momento (em milissegundos) em que o turno atual começou
 
 jogador = pygame.Rect(POSICAO_INICIAL[0], POSICAO_INICIAL[1], 40, 40)   # retângulo do jogador no mapa
 
@@ -43,10 +50,18 @@ while running:
 
         if event.type == pygame.KEYDOWN:              # uma tecla foi apertada
 
-            # degrau 2: em qual tela estamos? (if/elif lado a lado)
             if tela == "menu":
                 if event.key == pygame.K_RETURN:
-                    tela = "mapa"                     # um "=" só: MUDA o valor
+                    tela = "classe"
+
+            elif tela == "classe":
+                # teclas 1, 2 e 3 escolhem a classe (fogo, água, terra)
+                if event.key in (pygame.K_1, pygame.K_2, pygame.K_3):
+                    elemento = CLASSES[event.key - pygame.K_1]["elemento"]
+                    # nome, vida, mana, ataque, defesa, elemento, crítico%, esquiva%
+                    heroi = Entidades("Herói", 100, MANA_MAXIMA, 20, 3, elemento, 15, 10, pos=POSICAO_INICIAL)
+                    habilidades_heroi = HABILIDADES[elemento]
+                    tela = "mapa"
 
             # na tela "mapa" não tem nada aqui: andar é tratado mais abaixo (teclas seguradas)
 
@@ -55,7 +70,8 @@ while running:
                     # inimigo morreu: o único botão que vale é ENTER, pra voltar ao mapa
                     if event.key == pygame.K_RETURN:
                         inimigos.remove(inimigo_atual)    # tira o inimigo derrotado do mapa
-                        heroi.mana = MANA_MAXIMA        # (provisório) recupera a mana
+                        heroi.mana = heroi.mana_max       # (provisório) recupera a mana
+                        heroi.curar(25)                   # e um pouco de vida, pra aguentar as próximas lutas
                         tela = "mapa"
 
                         # se não sobrou ninguém no mapa, vem a próxima onda
@@ -64,25 +80,38 @@ while running:
                             if onda_atual < len(ondas):
                                 inimigos = ondas[onda_atual]
                                 jogador.topleft = POSICAO_INICIAL   # volta o jogador pro começo
+                                cartas_oferecidas = sortear_cartas(3)
+                                tela = "cartas"                     # antes da próxima onda, escolhe uma carta
                             else:
                                 tela = "fim"                        # acabaram as ondas: ganhou!
 
                 elif event.key == pygame.K_BACKSPACE:
                     text = text[:-1]                  # apaga a última letra
                 elif event.key == pygame.K_RETURN:
-                    # Enter = "lançar a habilidade" no inimigo da batalha.
-                    mensagem = usar_habilidade(text, heroi, inimigo_atual)
-                    if mensagem != "" and not inimigo_derrotado(inimigo_atual):
-                       mensagem += "  |  " + turno_inimigo(inimigo_atual, heroi)
+                    # Enter = "lançar a habilidade". Devolve a mensagem e se o turno foi gasto.
+                    mensagem, perdeu_turno = usar_habilidade(text, heroi, inimigo_atual,
+                                                             habilidades_heroi, bonus["tolerancia"])
+                    if perdeu_turno:
+                        mensagem = encerrar_turno(mensagem, inimigo_atual, heroi)   # o inimigo contra-ataca
+                        inicio_turno = pygame.time.get_ticks()                      # novo turno, relógio zera
+                        if not heroi.esta_vivo():
+                            tela = "derrota"
                     text = ""
-                else:
-                    text += event.unicode             # qualquer outra tecla vira letra
+                elif event.unicode.isprintable():
+                    text += event.unicode             # letras, números e espaço viram texto
 
-            elif tela == "fim":
+            elif tela == "cartas":
+                # teclas 1, 2 e 3 escolhem uma das cartas da tela
+                if event.key in (pygame.K_1, pygame.K_2, pygame.K_3):
+                    carta = cartas_oferecidas[event.key - pygame.K_1]
+                    aplicar_carta(carta, heroi, bonus)
+                    tela = "mapa"
+
+            elif tela == "fim" or tela == "derrota":
                 if event.key == pygame.K_RETURN:
-                    running = False                   # ENTER na tela final fecha o jogo
+                    running = False                   # ENTER nas telas finais fecha o jogo
 
-    # ===== 2) ATUALIZAR: mover o jogador e checar colisão (só no mapa) =====
+    # ===== 2) ATUALIZAR: mover o jogador, checar colisão e o relógio do turno =====
     if tela == "mapa":
         # get_pressed() diz quais teclas estão SEGURADAS agora. Por isso o boneco anda
         # continuamente. Com KEYDOWN ele só andaria uma vez por aperto.
@@ -103,21 +132,40 @@ while running:
             if jogador.colliderect(inimigo.rect):
                 inimigo_atual = inimigo               # guarda QUEM é o adversário
                 text = ""                             # limpa o que estava digitado
-                mensagem = ""                         
+                mensagem = ""
+                inicio_turno = pygame.time.get_ticks()   # o relógio do primeiro turno começa agora
                 tela = "batalha"
                 break                                 # já achou um, não precisa olhar os outros
+
+    elif tela == "batalha" and not inimigo_derrotado(inimigo_atual):
+        # passou o tempo do turno sem o jogador agir? perde o turno (o inimigo ataca)
+        segundos = (pygame.time.get_ticks() - inicio_turno) / 1000
+        if segundos >= bonus["tempo"]:
+            mensagem = encerrar_turno("Tempo esgotado! Você perdeu o turno.", inimigo_atual, heroi)
+            text = ""
+            inicio_turno = pygame.time.get_ticks()
+            if not heroi.esta_vivo():
+                tela = "derrota"
 
     # ===== 3) DESENHAR: cada tela tem a sua função (cada uma já faz o seu flip) =====
     if tela == "menu":
         desenhar_menu(screen, fonte, fonte_pequena)
+    elif tela == "classe":
+        desenhar_classe(screen, fonte, fonte_pequena, CLASSES, HABILIDADES)
     elif tela == "mapa":
         desenhar_mapa(screen, fonte_pequena, jogador, inimigos)
     elif tela == "batalha":
-        desenhar(screen, fonte, fonte_pequena, text, inimigo_atual, heroi, mensagem)
+        # math.ceil arredonda pra cima: 9.2s restantes aparece como 10
+        tempo_restante = max(0, math.ceil(bonus["tempo"] - (pygame.time.get_ticks() - inicio_turno) / 1000))
+        desenhar(screen, fonte, fonte_pequena, text, inimigo_atual, heroi, mensagem,
+                 habilidades_heroi, tempo_restante)
+    elif tela == "cartas":
+        desenhar_cartas(screen, fonte, fonte_pequena, cartas_oferecidas)
     elif tela == "fim":
         desenhar_fim(screen, fonte)
+    elif tela == "derrota":
+        desenhar_derrota(screen, fonte)
 
     clock.tick(60)                                    # espera o tempo certo pra manter 60 quadros/s
 
 pygame.quit()
-

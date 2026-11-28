@@ -8,13 +8,16 @@ class Entidades:
     def __init__(self, nome, vida, mana, ataque, defesa, elemento, critico, esquiva, caminho_sprite=None, pos=(0, 0)):
         self.nome = nome
         self.vida = vida
+        self.vida_max = vida
         self.mana = mana
+        self.mana_max = mana
         self.ataque = ataque
         self.defesa = defesa
         self.elemento = elemento
+        self.defendendo = False
 
 
-        self.critico = 0.15 
+        self.critico = critico
         self.esquiva = esquiva
 
         # Parte visual do Pygame
@@ -28,36 +31,38 @@ class Entidades:
     def esta_vivo(self):
         return self.vida > 0
 
+    def curar(self, quantidade = 15):
+        vida_anterior = self.vida
+        self.vida = min(self.vida_max, self.vida + quantidade)
+        curado = self.vida - vida_anterior
+        return f"{self.nome} recuperou {curado} de vida!"
+
     def uso_mana(self, custo):
         if self.mana >= custo:
             self.mana -= custo
             return True
         return False
 
-    def recuperar_mana(self):
-        self.mana += 20
+    def recuperar_mana(self, quantidade=20):
+        self.mana = min(self.mana_max, self.mana + quantidade)
         return self.mana
 
-    #ENTENDER, PEGADO DIRETAMENTE DO GEMINI
     def calcular_ataque_total(self):
-        """Rola a chance de crítico e retorna (dano_bruto, foi_critico)."""
-        foi_critico = random.uniform(0, 100) < self.critico
-        dano_bruto = self.ataque * 1.5 if foi_critico else self.ataque
-        return dano_bruto, foi_critico
+        foi_critico = random.uniform(0, 100) < self.critico #defini se foi critico 
+        dano_bruto = self.ataque * 1.5 if foi_critico else self.ataque #aumenta o valor do dano bruto em caso de critico
+        return dano_bruto, foi_critico #retorna o dano com ou em critico e o bool se foi critico 
     
      #ENTENDER, PEGADO DIRETAMENTE DO GEMINI
-    def atacar(self, alvo, bonus_dano=0, elemento_ataque=None):
-        """Executa um ataque completo (crítico + elemento + esquiva)."""
-        elem = elemento_ataque if elemento_ataque else self.elemento
-        dano_bruto, foi_critico = self.calcular_ataque_total()
-        dano_bruto += bonus_dano
+    def atacar(self, alvo, multiplicador=1.0):
+        dano_bruto, foi_critico = self.calcular_ataque_total() #recebe os valores da função calcular_ataque_total
+        dano_bruto *= multiplicador
         
-        dano_final, status = alvo.receber_dano(dano_bruto, elem)
+        dano_final, status = alvo.receber_dano(dano_bruto, self.elemento) #faz o ataque, alo tenta esquiva e recebe texto de aviso, puxando tudo da função receber_dano. 
         
         if status == "Esquivou!":
             return f"{alvo.nome} esquivou do ataque de {self.nome}!"
         
-        detalhes = []
+        detalhes = []#adiciona os avisos de golpe CRITICO! e SUPER EFETIVO!
         if foi_critico:
             detalhes.append("Crítico!")
         if status:
@@ -67,13 +72,26 @@ class Entidades:
         return f"{self.nome} causou {dano_final} de dano em {alvo.nome}.{extra}"
    
     def receber_dano(self, ataque_bruto, elemento_ataque="neutro"):
-        if random.randint(1, 100) <= self.esquiva:
+        if random.uniform(0, 100) < self.esquiva: #testa a esquiva
             return 0, "Esquivou!"
-        dano_final = calculo_dano_elemental(
-            ataque=ataque_bruto, defesa=self.defesa,
-            elemento_ataque=elemento_ataque, elemento_defesa=self.elemento)
+
+        dano_final, efeito = calculo_dano_elemental(
+            ataque = ataque_bruto,
+            defesa = self.defesa,
+            elemento_ataque = elemento_ataque,
+            elemento_defesa = self.elemento
+        )
         self.vida = max(0, self.vida - dano_final)
-        return dano_final, ""
+        return dano_final, efeito
+
+    def conjurar(self, alvo, custo_mana, multiplicador=1.0, tipo="ataque"):
+        if self.uso_mana(custo_mana):
+            if tipo == "ataque":
+                return self.atacar(alvo, multiplicador)
+            elif tipo == "curar":
+                valor_cura = int(self.ataque * multiplicador)
+                return alvo.curar(valor_cura)
+        return None
 
     
 
