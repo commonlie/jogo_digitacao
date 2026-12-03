@@ -14,6 +14,7 @@ class Entidades:
         self.ataque = ataque
         self.defesa = defesa
         self.elemento = elemento
+        self.defendendo = False
 
 
         self.critico = critico
@@ -32,6 +33,15 @@ class Entidades:
 
     def esta_vivo(self):
         return self.vida > 0
+
+    def iniciar_turno(self):
+        """Reseta estados temporários de 1 rodada ao chegar a vez da entidade."""
+        self.defendendo = False
+
+    def defender(self):
+        self.defendendo = True
+        self.recuperar_mana(10)
+        return f"{self.nome} entrou em postura defensiva e recuperou mana!"
 
     def curar(self, quantidade = 15):
         vida_anterior = self.vida
