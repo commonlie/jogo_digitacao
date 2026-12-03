@@ -20,11 +20,27 @@ class Entidades:
         self.esquiva = esquiva
 
         # Parte visual do Pygame
-        self.image = pygame.image.load(caminho_sprite).convert_alpha()
+        # self.image = pygame.image.load(caminho_sprite).convert_alpha()
+        # self.rect = self.image.get_rect(topleft=pos)
+
+        if caminho_sprite:
+            self.image = pygame.image.load(caminho_sprite).convert_alpha()
+        else:
+            self.image = pygame.Surface((80, 80))
+            self.image.fill((180, 70, 70))
         self.rect = self.image.get_rect(topleft=pos)
 
     def esta_vivo(self):
         return self.vida > 0
+
+    def iniciar_turno(self):
+        """Reseta estados temporários de 1 rodada ao chegar a vez da entidade."""
+        self.defendendo = False
+
+    def defender(self):
+        self.defendendo = True
+        self.recuperar_mana(10)
+        return f"{self.nome} entrou em postura defensiva e recuperou mana!"
 
     def curar(self, quantidade = 15):
         vida_anterior = self.vida
@@ -39,8 +55,10 @@ class Entidades:
         return False
 
     def recuperar_mana(self, quantidade=20):
+        mana_anterior = self.mana
         self.mana = min(self.mana_max, self.mana + quantidade)
-        return self.mana
+        mana_recuperada = self.mana - mana_anterior
+        return f"{self.nome} recuperou {mana_recuperada} de mana!"
 
     def calcular_ataque_total(self):
         foi_critico = random.uniform(0, 100) < self.critico #defini se foi critico 
@@ -87,7 +105,3 @@ class Entidades:
                 valor_cura = int(self.ataque * multiplicador)
                 return alvo.curar(valor_cura)
         return None
-
-    
-
-
