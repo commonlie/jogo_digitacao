@@ -66,7 +66,6 @@ class Entidades:
         dano_bruto = self.ataque * 1.5 if foi_critico else self.ataque #aumenta o valor do dano bruto em caso de critico
         return dano_bruto, foi_critico #retorna o dano com ou em critico e o bool se foi critico 
     
-     #ENTENDER, PEGADO DIRETAMENTE DO GEMINI
     def atacar(self, alvo, multiplicador=1.0):
         dano_bruto, foi_critico = self.calcular_ataque_total() #recebe os valores da função calcular_ataque_total
         dano_bruto *= multiplicador
