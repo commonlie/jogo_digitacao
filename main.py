@@ -1,7 +1,7 @@
 import pygame
 from batalha import usar_habilidade, inimigo_derrotado
 from desenho import desenhar
-# from inimigos import VIDA_INICIAL_INIMIGO
+from inimigos import VIDA_INICIAL_INIMIGO
 
 pygame.init()
 
@@ -14,7 +14,7 @@ running = True                                        #"interrupitor do jogo"
 fonte = pygame.font.Font(None, 60)                    #fonte criada fora do laço pois nunca muda
 
 players_mana = 20                                     #mana do jogador
-# enemies_life = VIDA_INICIAL_INIMIGO
+enemies_life = VIDA_INICIAL_INIMIGO
 
 while running:
 
