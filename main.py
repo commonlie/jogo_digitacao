@@ -4,9 +4,9 @@ from batalha import usar_habilidade, encerrar_turno, inimigo_derrotado
 from desenho import (desenhar_menu, desenhar_classe, desenhar_mapa, desenhar,
                      desenhar_cartas, desenhar_fim, desenhar_derrota)
 from habilidades import HABILIDADES, CLASSES
-from cartas import sortear_cartas, aplicar_carta
 from inimigos import criar_ondas, MANA_MAXIMA
 from entidades import Entidades
+from cartas import sortear_cartas, aplicar_carta
 
 pygame.init()
 
