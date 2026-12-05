@@ -31,21 +31,20 @@ def distancia(a, b):
 
 
 def procurar_habilidade(texto, habilidades, tolerancia):
-    # Devolve (nome_da_habilidade, acertou):
-    #   (nome, True)  -> digitou certo (ou errou dentro da tolerância da carta)
-    #   (nome, False) -> errou, mas dá pra ver qual habilidade queria usar
-    #   (None, False) -> não parece nenhuma habilidade
     texto = normalizar(texto)
-    if texto in habilidades:
-        return texto, True
+    # Cria um mapa de {nome_normalizado: nome_original} -> {"bola de fogo": "Bola de fogo"}
+    mapa = {normalizar(nome): nome for nome in habilidades}
 
-    melhor = min(habilidades, key=lambda nome: distancia(texto, nome))
-    if distancia(texto, melhor) <= tolerancia:
-        return melhor, True
+    if texto in mapa:
+        return mapa[texto], True
 
-    parecidos = difflib.get_close_matches(texto, list(habilidades), n=1, cutoff=0.6)
+    melhor_norm = min(mapa, key=lambda nome: distancia(texto, nome))
+    if distancia(texto, melhor_norm) <= tolerancia:
+        return mapa[melhor_norm], True
+
+    parecidos = difflib.get_close_matches(texto, list(mapa.keys()), n=1, cutoff=0.6)
     if parecidos:
-        return parecidos[0], False
+        return mapa[parecidos[0]], False
     return None, False
 
 

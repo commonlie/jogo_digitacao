@@ -10,7 +10,7 @@ from cartas import sortear_cartas, aplicar_carta
 
 pygame.init()
 
-screen = pygame.display.set_mode(size=(800, 600))     # cria a janela
+screen = pygame.display.set_mode(size=(1280, 720))     # cria a janela
 clock = pygame.time.Clock()                           # relógio: limita o jogo a 60 quadros por segundo
 
 fonte = pygame.font.Font(None, 60)                    # fontes criadas UMA vez, fora do laço
