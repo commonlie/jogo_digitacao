@@ -7,11 +7,31 @@ from habilidades import HABILIDADES, CLASSES
 from inimigos import criar_ondas, MANA_MAXIMA
 from entidades import Entidades
 from cartas import sortear_cartas, aplicar_carta
+from animacao import carregar_frames, frame_atual
 
 pygame.init()
 
 screen = pygame.display.set_mode(size=(1280, 720))     # cria a janela
 clock = pygame.time.Clock()                           # relógio: limita o jogo a 60 quadros por segundo
+
+# ---------- SPRITES DOS MAGOS (carregados UMA vez, depois do set_mode) ----------
+# um mago de cada cor: fogo = vermelho, agua = azul, terra = marrom
+SPRITES_HEROI = {}
+for classe in CLASSES:
+    el = classe["elemento"]
+    SPRITES_HEROI[el] = {
+        "menu":           carregar_frames(f"mago_{el}_idle_", 4, 4),    # 4 = aumenta o desenho 4x
+        "parado_mapa":    carregar_frames(f"mago_{el}_idle_", 4, 4),
+        "andando_mapa":   carregar_frames(f"mago_{el}_run_", 4, 4),
+        "parado_batalha": carregar_frames(f"mago_{el}_idle_", 4, 8),
+        "dano_batalha":   carregar_frames(f"mago_{el}_hit_", 1, 8),
+    }
+
+# valores iniciais (trocam quando o jogador escolhe a classe)
+heroi_parado_mapa = SPRITES_HEROI[CLASSES[0]["elemento"]]["parado_mapa"]
+heroi_andando_mapa = SPRITES_HEROI[CLASSES[0]["elemento"]]["andando_mapa"]
+heroi_parado_batalha = SPRITES_HEROI[CLASSES[0]["elemento"]]["parado_batalha"]
+heroi_dano_batalha = SPRITES_HEROI[CLASSES[0]["elemento"]]["dano_batalha"]
 
 fonte = pygame.font.Font(None, 60)                    # fontes criadas UMA vez, fora do laço
 fonte_pequena = pygame.font.Font(None, 30)
@@ -32,6 +52,11 @@ habilidades_heroi = {}              # as 4 habilidades da classe escolhida (vem 
 bonus = {"tolerancia": 0, "tempo": TEMPO_TURNO}   # coisas que as cartas mudam e não existem no Entidades
 cartas_oferecidas = []              # as 3 cartas que aparecem na tela de cartas
 inicio_turno = 0                    # momento (em milissegundos) em que o turno atual começou
+
+olhando_esquerda = False            # pro herói virar pro lado que está andando
+img_heroi_mapa = heroi_parado_mapa[0]   # o desenho do herói neste quadro (muda com a animação)
+vida_vista = 0                      # vida do herói no quadro anterior (pra perceber que ele levou dano)
+dano_ate = 0                        # até quando mostrar o herói "machucado" (em milissegundos)
 
 jogador = pygame.Rect(POSICAO_INICIAL[0], POSICAO_INICIAL[1], 40, 40)   # retângulo do jogador no mapa
 
@@ -61,6 +86,12 @@ while running:
                     # nome, vida, mana, ataque, defesa, elemento, crítico%, esquiva%
                     heroi = Entidades("Herói", 100, MANA_MAXIMA, 20, 3, elemento, 15, 10, pos=POSICAO_INICIAL)
                     habilidades_heroi = HABILIDADES[elemento]
+                    # pega os desenhos do mago da cor da classe escolhida
+                    sprites = SPRITES_HEROI[elemento]
+                    heroi_parado_mapa = sprites["parado_mapa"]
+                    heroi_andando_mapa = sprites["andando_mapa"]
+                    heroi_parado_batalha = sprites["parado_batalha"]
+                    heroi_dano_batalha = sprites["dano_batalha"]
                     tela = "mapa"
 
             # na tela "mapa" não tem nada aqui: andar é tratado mais abaixo (teclas seguradas)
@@ -127,12 +158,26 @@ while running:
 
         jogador.clamp_ip(screen.get_rect())           # impede o jogador de sair da janela
 
+        # animação do herói: andando ou parado? virado pra qual lado?
+        esquerda = teclas[pygame.K_LEFT] or teclas[pygame.K_a]
+        direita = teclas[pygame.K_RIGHT] or teclas[pygame.K_d]
+        andando = esquerda or direita or teclas[pygame.K_UP] or teclas[pygame.K_w] or teclas[pygame.K_DOWN] or teclas[pygame.K_s]
+        if esquerda:
+            olhando_esquerda = True
+        elif direita:
+            olhando_esquerda = False
+        img_heroi_mapa = frame_atual(heroi_andando_mapa if andando else heroi_parado_mapa)
+        if olhando_esquerda:
+            img_heroi_mapa = pygame.transform.flip(img_heroi_mapa, True, False)   # espelha a imagem
+
         # o jogador encostou em algum inimigo? colliderect = "esses dois retângulos se sobrepõem?"
         for inimigo in inimigos:
             if jogador.colliderect(inimigo.rect):
                 inimigo_atual = inimigo               # guarda QUEM é o adversário
                 text = ""                             # limpa o que estava digitado
                 mensagem = ""
+                vida_vista = heroi.vida               # começa a vigiar a vida do herói
+                dano_ate = 0
                 inicio_turno = pygame.time.get_ticks()   # o relógio do primeiro turno começa agora
                 tela = "batalha"
                 break                                 # já achou um, não precisa olhar os outros
@@ -151,14 +196,23 @@ while running:
     if tela == "menu":
         desenhar_menu(screen, fonte, fonte_pequena)
     elif tela == "classe":
-        desenhar_classe(screen, fonte, fonte_pequena, CLASSES, HABILIDADES)
+        desenhar_classe(screen, fonte, fonte_pequena, CLASSES, HABILIDADES,
+                        [SPRITES_HEROI[c["elemento"]]["menu"] for c in CLASSES])
     elif tela == "mapa":
-        desenhar_mapa(screen, fonte_pequena, jogador, inimigos)
+        desenhar_mapa(screen, fonte_pequena, jogador, inimigos, img_heroi_mapa)
     elif tela == "batalha":
         # math.ceil arredonda pra cima: 9.2s restantes aparece como 10
         tempo_restante = max(0, math.ceil(bonus["tempo"] - (pygame.time.get_ticks() - inicio_turno) / 1000))
+        # levou dano neste quadro? então mostra o frame "hit" por 0,4 segundo
+        if heroi.vida < vida_vista:
+            dano_ate = pygame.time.get_ticks() + 400
+        vida_vista = heroi.vida
+        if pygame.time.get_ticks() < dano_ate:
+            img_heroi_batalha = heroi_dano_batalha[0]
+        else:
+            img_heroi_batalha = frame_atual(heroi_parado_batalha)
         desenhar(screen, fonte, fonte_pequena, text, inimigo_atual, heroi, mensagem,
-                 habilidades_heroi, tempo_restante)
+                 habilidades_heroi, tempo_restante, img_heroi_batalha)
     elif tela == "cartas":
         desenhar_cartas(screen, fonte, fonte_pequena, cartas_oferecidas)
     elif tela == "fim":
