@@ -10,11 +10,31 @@ from cartas import sortear_cartas, aplicar_carta
 
 pygame.init()
 
-screen = pygame.display.set_mode(size=(1280, 720))     # cria a janela
-clock = pygame.time.Clock()                           # relógio: limita o jogo a 60 quadros por segundo
+clock = pygame.time.Clock()
+screen = pygame.display.set_mode(size=(1280, 720 ))
 
-fonte = pygame.font.Font(None, 60)                    # fontes criadas UMA vez, fora do laço
-fonte_pequena = pygame.font.Font(None, 30)
+img_jogo = pygame.image.load("imagens/fundo_jogo.jpg").convert()
+fundo_mapa = pygame.transform.scale(img_jogo, (1280, 720))
+
+fundo_desfocado = pygame.transform.smoothscale(
+    pygame.transform.smoothscale(fundo_mapa, (160, 90)),
+    (1280, 720)
+) 
+
+fundo_inicio = fundo_desfocado.copy()
+tela_escura = pygame.Surface((1280, 720), pygame.SRCALPHA)
+tela_escura.fill((0, 0, 0, 140))
+fundo_inicio.blit(tela_escura, (0, 0))
+
+botao_comecar = pygame.Rect(0, 0, 350, 90)
+botao_comecar.center = (640, 300)
+botao_sair = pygame.Rect(0, 0, 350, 90)
+botao_sair.center = (640, 440)
+
+
+fonte = pygame.font.SysFont("snapitc", 72)
+fonte_sub = pygame.font.SysFont("swiss721extended", 34)                      # fontes criadas UMA vez, fora do laço
+fonte_pequena = pygame.font.SysFont("tempussansitc", 22)
 
 VELOCIDADE = 5                                        # pixels que o jogador anda por quadro
 POSICAO_INICIAL = (50, 275)                           # onde o jogador nasce no mapa
@@ -39,6 +59,12 @@ ondas = criar_ondas()               # [onda dos 3 inimigos, onda do mini boss, o
 onda_atual = 0                      # em qual onda estamos (0, 1 ou 2)
 inimigos = ondas[onda_atual]        # inimigos que estão no mapa AGORA
 inimigo_atual = None                # o inimigo que o jogador está enfrentando na batalha
+
+classe_magos = []
+for i in range(3):
+    card = pygame.Rect(0, 0, 330, 440)
+    card.center = (260 + i * 380, 365)  # 260, 640, 1020
+    classe_magos.append(card)
 
 # ---------- LAÇO PRINCIPAL ----------
 while running:
@@ -149,9 +175,26 @@ while running:
 
     # ===== 3) DESENHAR: cada tela tem a sua função (cada uma já faz o seu flip) =====
     if tela == "menu":
-        desenhar_menu(screen, fonte, fonte_pequena)
+        desenhar_menu(screen, fonte, fonte_pequena, fundo_inicio=fundo_inicio, botao_comecar=botao_comecar, botao_sair=botao_sair, mouse_pos=pygame.mouse.get_pos())
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if botao_comecar.collidepoint(event.pos):
+                tela = "classe"
+            elif botao_sair.collidepoint(event.pos):
+                running = False
     elif tela == "classe":
-        desenhar_classe(screen, fonte, fonte_pequena, CLASSES, HABILIDADES)
+        desenhar_classe(screen, fonte_pequena, fonte_sub, fundo_inicio, CLASSES, HABILIDADES, classe_magos, mouse_pos=pygame.mouse.get_pos())
+        indice_escolhido = None
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            for i, card in enumerate(classe_magos):
+                if card.collidepoint(event.pos):
+                    indice_escolhido = i
+        elif event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_1:
+                indice_escolhido = 0
+            elif event.key == pygame.K_2:
+                indice_escolhido = 1
+            elif event.key == pygame.K_3:
+                indice_escolhido = 2
     elif tela == "mapa":
         desenhar_mapa(screen, fonte_pequena, jogador, inimigos)
     elif tela == "batalha":

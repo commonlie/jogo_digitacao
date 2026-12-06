@@ -18,50 +18,67 @@ def quebrar_texto(fonte, texto, largura):
     return linhas
 
 
-def desenhar_menu(screen, fonte, fonte_pequena):
-    screen.fill((20, 20, 40))
+def desenhar_menu(screen, fonte, fonte_pequena, fundo_inicio, botao_comecar, botao_sair, mouse_pos):
+    screen.blit(fundo_inicio, (0, 0))
+    meio_x = screen.get_width() // 2
 
-    titulo = fonte.render("JOGO DE DIGITAÇÃO", True, (255, 255, 255))
-    # get_rect(center=...) cria um retângulo do tamanho da imagem já centralizado
-    # naquele ponto. Evita ficar chutando números pra centralizar o texto.
-    screen.blit(titulo, titulo.get_rect(center=(400, 220)))
+    titulo = fonte.render("Typegic", True, (255, 255, 255))
+    screen.blit(titulo, titulo.get_rect(center=(meio_x, 200)))
 
-    ajuda = fonte_pequena.render("Aperte ENTER para começar", True, (200, 200, 200))
-    screen.blit(ajuda, ajuda.get_rect(center=(400, 320)))
+    for botao, texto in [(botao_comecar, "Começar"), (botao_sair, "Sair")]:
+        if botao.collidepoint(mouse_pos):
+            cor_botao = (90, 80, 160)
+            cor_borda_bt = (255, 255, 120)
+        else:
+            cor_botao = (180, 180, 220)
+            cor_borda_bt = (180, 180, 220)
+
+        pygame.draw.rect(screen, cor_botao, botao, border_radius=8)
+        pygame.draw.rect(screen, cor_borda_bt, botao, 5, border_radius=8)
+
+        texto_bt = fonte_pequena.render(texto, True, (255, 255, 255))
+        screen.blit(texto_bt, texto_bt.get_rect(center=botao.center))
 
     pygame.display.flip()
 
+def desenhar_classe(screen, fonte_pequena, fonte_sub, fundo_inicio, classes, habilidades, cards_classe, mouse_pos):
+    screen.blit(fundo_inicio, (0, 0))
 
-def desenhar_classe(screen, fonte, fonte_pequena, classes, habilidades):
-    # Tela de escolha de classe: três colunas, uma por elemento, com as 4 habilidades de cada.
-    screen.fill((20, 20, 40))
-
-    titulo = fonte.render("ESCOLHA SUA CLASSE", True, (255, 255, 255))
-    screen.blit(titulo, titulo.get_rect(center=(400, 50)))
+    titulo = fonte_sub.render("ESCOLHA SEU MAGO", True, (255, 255, 255))
+    screen.blit(titulo, titulo.get_rect(center=(640, 75)))
 
     for i, classe in enumerate(classes):
-        centro_x = 140 + i * 260                                   # 140, 400, 660
+        card = cards_classe[i]
+        centro_x = card.centerx
+        hover = card.collidepoint(mouse_pos)
 
-        quadrado = pygame.Rect(0, 0, 70, 70)
-        quadrado.center = (centro_x, 140)
-        pygame.draw.rect(screen, classe["cor"], quadrado)          # o "boneco" da classe
+        # Fundo e borda do card (acende na cor do elemento ao passar o mouse)
+        cor_fundo = (45, 45, 75) if hover else (28, 28, 48)
+        cor_borda = classe["cor"] if hover else (130, 130, 160)
+        pygame.draw.rect(screen, cor_fundo, card, border_radius=14)
+        pygame.draw.rect(screen, cor_borda, card, 3, border_radius=14)
 
-        nome = fonte_pequena.render(f"{i + 1} - {classe['nome']}", True, (255, 255, 255))
-        screen.blit(nome, nome.get_rect(center=(centro_x, 205)))
+        # Nome da classe no topo do card
+        nome = fonte_sub.render(f"{i + 1} - {classe['nome']}", True, classe["cor"])
+        screen.blit(nome, nome.get_rect(center=(centro_x, card.top + 45)))
 
-        # as 4 habilidades da classe, lidas da tabela habilidades.py
-        y = 250
+        # Sprite / quadrado do mago
+        quadrado = pygame.Rect(0, 0, 90, 90)
+        quadrado.center = (centro_x, card.top + 130)
+        pygame.draw.rect(screen, classe["cor"], quadrado, border_radius=8)
+
+        # As 4 habilidades da classe (agora usando o y dinâmico!)
+        y = card.top + 215
         for nome_hab, dados in habilidades[classe["elemento"]].items():
-            texto = fonte_pequena.render(f"{nome_hab} ({dados['custo']})", True, (200, 200, 200))
+            texto = fonte_pequena.render(f"{nome_hab} ({dados['custo']} mana)", True, (220, 220, 220))
             screen.blit(texto, texto.get_rect(center=(centro_x, y)))
-            y += 32
+            y += 38
 
-    ajuda = fonte_pequena.render("Aperte 1, 2 ou 3   |   o número entre parênteses é o custo de mana",
+    ajuda = fonte_pequena.render("Clique em um mago ou aperte 1, 2 ou 3   |   ( ) = custo de mana",
                                  True, (255, 255, 120))
-    screen.blit(ajuda, ajuda.get_rect(center=(400, 520)))
+    screen.blit(ajuda, ajuda.get_rect(center=(640, 650)))
 
     pygame.display.flip()
-
 
 def desenhar_mapa(screen, fonte_pequena, jogador, inimigos):
     screen.fill((30, 70, 40))  # "chão" verde escuro
