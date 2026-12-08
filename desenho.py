@@ -19,25 +19,25 @@ def quebrar_texto(fonte, texto, largura):
     return linhas
 
 
-def desenhar_menu(screen, fonte, fonte_pequena, fundo_inicio, botao_comecar, botao_sair, mouse_pos):
+def desenhar_menu(screen, fonte, fonte_pequena, fonte_botao, fundo_inicio, botao_comecar, botao_sair, mouse_pos):
     screen.blit(fundo_inicio, (0, 0))
-    meio_x = screen.get_width() // 2
 
-    titulo = fonte.render("Typegic", True, (255, 255, 255))
-    screen.blit(titulo, titulo.get_rect(center=(meio_x, 200)))
+    logo_jogo = pygame.image.load("imagens/logo_jogo.png").convert_alpha()
+    logo_jogo_reduzida = pygame.transform.scale_by(logo_jogo, 0.1)
+    screen.blit(logo_jogo_reduzida, (510, 100))
 
     for botao, texto in [(botao_comecar, "Começar"), (botao_sair, "Sair")]:
         if botao.collidepoint(mouse_pos):
-            cor_botao = (90, 80, 160)
-            cor_borda_bt = (255, 255, 120)
+            cor_botao = (198, 114, 34)
+            cor_borda_bt = (255, 204, 102)
         else:
-            cor_botao = (180, 180, 220)
-            cor_borda_bt = (180, 180, 220)
+            cor_botao = (235, 152, 52)
+            cor_borda_bt = (255, 204, 102)
 
-        pygame.draw.rect(screen, cor_botao, botao, border_radius=8)
-        pygame.draw.rect(screen, cor_borda_bt, botao, 5, border_radius=8)
+        pygame.draw.rect(screen, cor_botao, botao, border_radius=5)
+        pygame.draw.rect(screen, cor_borda_bt, botao, 2, border_radius=5)
 
-        texto_bt = fonte_pequena.render(texto, True, (255, 255, 255))
+        texto_bt = fonte_botao.render(texto, True, (35, 20, 10))
         screen.blit(texto_bt, texto_bt.get_rect(center=botao.center))
 
     pygame.display.flip()
@@ -215,25 +215,37 @@ def desenhar_cartas(screen, fonte, fonte_pequena, cartas):
     pygame.display.flip()
 
 
-def desenhar_fim(screen, fonte):
-    screen.fill((20, 40, 20))
+def desenhar_fim(screen, fonte_fim, gif_vitoria, indice_frame, ultimo_tempo):
+    agora = pygame.time.get_ticks()
+    if agora - ultimo_tempo > 80:
+        indice_frame = (indice_frame + 1) % len(gif_vitoria)
+        ultimo_tempo = agora
 
-    titulo = fonte.render("VOCÊ VENCEU!", True, (255, 255, 80))
-    screen.blit(titulo, titulo.get_rect(center=(400, 250)))
+    screen.blit(gif_vitoria[indice_frame], (0, 0))
 
-    ajuda = fonte.render("ENTER para sair", True, (255, 255, 255))
-    screen.blit(ajuda, ajuda.get_rect(center=(400, 340)))
+    titulo = fonte_fim.render("VOCÊ VENCEU!", True, (255, 255, 80))
+    screen.blit(titulo, titulo.get_rect(center=(1280//2, 720//2 - 100)))
+
+    ajuda = fonte_fim.render("ENTER para sair", True, (255, 255, 255))
+    screen.blit(ajuda, ajuda.get_rect(center=(1280//2, 720//2)))
 
     pygame.display.flip()
+    return indice_frame, ultimo_tempo 
 
 
-def desenhar_derrota(screen, fonte):
-    screen.fill((40, 15, 15))                                   # fundo vermelho bem escuro
+def desenhar_derrota(screen, fonte_fim, gif_derrota, indice_frame, ultimo_tempo):
+    agora = pygame.time.get_ticks()
+    if agora - ultimo_tempo > 80:  # Troca o frame a cada 80ms (~12 FPS)
+        indice_frame = (indice_frame + 1) % len(gif_derrota)
+        ultimo_tempo = agora
 
-    titulo = fonte.render("VOCÊ MORREU!", True, (255, 80, 80))  # texto em vermelho claro
-    screen.blit(titulo, titulo.get_rect(center=(400, 250)))     # centralizado na janela
+    screen.blit(gif_derrota[indice_frame], (0, 0))                                 
 
-    ajuda = fonte.render("ENTER para sair", True, (255, 255, 255))
-    screen.blit(ajuda, ajuda.get_rect(center=(400, 340)))       # logo abaixo do título
+    titulo = fonte_fim.render("VOCÊ MORREU!", True, (255, 80, 80))  # texto em vermelho claro
+    screen.blit(titulo, titulo.get_rect(center=(1280//2, 720//2 - 100)))     # centralizado na janela
 
-    pygame.display.flip()                                       # mostra tudo que foi desenhado
+    ajuda = fonte_fim.render("ENTER para sair", True, (255, 255, 255))
+    screen.blit(ajuda, ajuda.get_rect(center=(1280//2, 720//2)))       # logo abaixo do título
+
+    pygame.display.flip()                                    
+    return indice_frame, ultimo_tempo 

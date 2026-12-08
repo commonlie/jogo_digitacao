@@ -1,5 +1,6 @@
 import math
 import pygame
+from PIL import Image
 from batalha import usar_habilidade, encerrar_turno, inimigo_derrotado
 from desenho import (desenhar_menu, desenhar_classe, desenhar_mapa, desenhar,
                      desenhar_cartas, desenhar_fim, desenhar_derrota)
@@ -12,7 +13,7 @@ from animacao import carregar_frames, frame_atual
 pygame.init()
 
 clock = pygame.time.Clock()
-screen = pygame.display.set_mode(size=(1280, 720 ))
+screen = pygame.display.set_mode(size=(1280, 720))
 
 # ---------- SPRITES DOS MAGOS (carregados UMA vez, depois do set_mode) ----------
 # um mago de cada cor: fogo = vermelho, agua = azul, terra = marrom
@@ -36,6 +37,29 @@ heroi_dano_batalha = SPRITES_HEROI[CLASSES[0]["elemento"]]["dano_batalha"]
 img_jogo = pygame.image.load("imagens/fundo_jogo.jpg").convert()
 fundo_mapa = pygame.transform.scale(img_jogo, (1280, 720))
 
+img_derrota = pygame.image.load("imagens/fundo_derrota.jpg").convert()
+fundo_derrota = pygame.transform.scale(img_derrota, (1280, 720))
+
+def animacao_gif(caminho, tamanho_tela):
+    gif = Image.open(caminho)
+    frames = []
+
+    for i in range(gif.n_frames):
+        gif.seek(i)
+        frame = gif.convert("RGBA")
+        surf = pygame.image.fromstring(
+            frame.tobytes(), frame.size, "RGBA"
+        ).convert_alpha()
+        surf = pygame.transform.scale(surf, tamanho_tela)
+        frames.append(surf)
+    return frames
+
+gif_vitoria = animacao_gif("imagens/gif_vitoria.gif", screen.get_size())
+gif_derrota = animacao_gif("imagens/gif_derrota.gif", screen.get_size())
+indice_frame = 0 
+ultimo_tempo = pygame.time.get_ticks()
+
+
 fundo_desfocado = pygame.transform.smoothscale(
     pygame.transform.smoothscale(fundo_mapa, (160, 90)),
     (1280, 720)
@@ -52,9 +76,11 @@ botao_sair = pygame.Rect(0, 0, 350, 90)
 botao_sair.center = (640, 440)
 
 
+fonte_botao = pygame.font.SysFont("Impact", 44)
 fonte = pygame.font.SysFont("snapitc", 72)
 fonte_sub = pygame.font.SysFont("swiss721extended", 34)                      # fontes criadas UMA vez, fora do laço
 fonte_pequena = pygame.font.SysFont("tempussansitc", 22)
+fonte_fim = pygame.font.SysFont("Impact", 72)
 
 VELOCIDADE = 5                                        # pixels que o jogador anda por quadro
 POSICAO_INICIAL = (50, 275)                           # onde o jogador nasce no mapa
@@ -238,7 +264,7 @@ while running:
 
     # ===== 3) DESENHAR: cada tela tem a sua função (cada uma já faz o seu flip) =====
     if tela == "menu":
-        desenhar_menu(screen, fonte, fonte_pequena, fundo_inicio=fundo_inicio, botao_comecar=botao_comecar, botao_sair=botao_sair, mouse_pos=pygame.mouse.get_pos())
+        desenhar_menu(screen, fonte, fonte_pequena, fonte_botao, fundo_inicio=fundo_inicio, botao_comecar=botao_comecar, botao_sair=botao_sair, mouse_pos=pygame.mouse.get_pos())
     elif tela == "classe":
         desenhar_classe(screen, fonte_pequena, fonte_sub, fundo_inicio, CLASSES, HABILIDADES, classe_magos,
                         mouse_pos=pygame.mouse.get_pos(),
@@ -261,9 +287,9 @@ while running:
     elif tela == "cartas":
         desenhar_cartas(screen, fonte, fonte_pequena, cartas_oferecidas)
     elif tela == "fim":
-        desenhar_fim(screen, fonte)
+        indice_frame, ultimo_tempo = desenhar_fim(screen, fonte_fim, gif_vitoria, indice_frame, ultimo_tempo)
     elif tela == "derrota":
-        desenhar_derrota(screen, fonte)
+        indice_frame, ultimo_tempo = desenhar_derrota(screen, fonte_fim, gif_derrota, indice_frame, ultimo_tempo)
 
     clock.tick(60)                                    # espera o tempo certo pra manter 60 quadros/s
 
