@@ -1,5 +1,7 @@
+import random  # pro tremor do inimigo quando leva dano
 import pygame  # cada função de desenho termina com pygame.display.flip()
 from animacao import imagem_inimigo, frame_atual
+from habilidades import CLASSES
 
 
 def quebrar_texto(fonte, texto, largura):
@@ -123,7 +125,7 @@ def sombra_no_chao(screen, rect, chao):
     screen.blit(sombra, sombra.get_rect(center=(rect.centerx, chao - 4)))
 
 
-def desenhar(screen, fonte, fonte_pequena, text, inimigo, heroi, mensagem, habilidades, tempo_restante, img_heroi, fundo):
+def desenhar(screen, fonte, fonte_pequena, text, inimigo, heroi, mensagem, habilidades, tempo_restante, img_heroi, fundo, inimigo_machucado=False):
     # tela de BATALHA
     screen.blit(fundo, (0, 0))                              # o cenário
 
@@ -143,13 +145,21 @@ def desenhar(screen, fonte, fonte_pequena, text, inimigo, heroi, mensagem, habil
     if inimigo.esta_vivo():                                  # inimigo derrotado some da tela
         img_inimigo = imagem_inimigo(inimigo, "batalha")
         img_inimigo = pygame.transform.flip(img_inimigo, True, False)   # espelha: o inimigo olha pro herói
-        inimigo_rect = img_inimigo.get_rect(midbottom=(largura - 230, chao))
+        tremida = 0
+        if inimigo_machucado:
+            # levou dano agora: pinta uma cópia de vermelho e balança alguns pixels pros lados
+            img_inimigo = img_inimigo.copy()                 # copia, senão o frame original ficaria vermelho pra sempre
+            # BLEND_RGB_ADD soma essa cor nos pixels visíveis e não mexe na transparência
+            img_inimigo.fill((150, 30, 30, 0), special_flags=pygame.BLEND_RGB_ADD)
+            tremida = random.randint(-6, 6)                  # deslocamento horizontal aleatório
+        inimigo_rect = img_inimigo.get_rect(midbottom=(largura - 230 + tremida, chao))
         sombra_no_chao(screen, inimigo_rect, chao)
         screen.blit(img_inimigo, inimigo_rect)
         desenhar_texto(screen, fonte_pequena, f"{inimigo.nome}  Vida: {inimigo.vida}", (255, 255, 255),
                        midbottom=(inimigo_rect.centerx, inimigo_rect.y - 8))
 
-    desenhar_texto(screen, fonte, inimigo.nome, (255, 200, 80), topleft=(10, 5))
+    cor_nome = next(c["cor"] for c in CLASSES if c["elemento"] == heroi.elemento)   # cor do mago escolhido
+    desenhar_texto(screen, fonte, inimigo.nome, cor_nome, midtop=(largura // 2, 5))  # centralizado no topo
 
     if inimigo.esta_vivo():
         # contador do turno: fica vermelho nos últimos 3 segundos
@@ -187,13 +197,18 @@ def desenhar(screen, fonte, fonte_pequena, text, inimigo, heroi, mensagem, habil
 
 def desenhar_cartas(screen, fonte, fonte_pequena, cartas):
     # tela de escolha de carta: 3 cartas lado a lado
+    largura = screen.get_width()
     screen.fill((25, 20, 45))
 
     titulo = fonte.render("ESCOLHA UMA CARTA", True, (255, 255, 120))
-    screen.blit(titulo, titulo.get_rect(center=(400, 60)))
+    screen.blit(titulo, titulo.get_rect(center=(largura // 2, 100)))
+    larg_carta = 220                                  # largura de cada carta (a mesma do Rect)
+    espaco = 30                                       # espaço entre cartas
+    total = 3 * larg_carta + 2 * espaco               # 3 cartas + 2 espaços = 720
+    inicio_x = (largura - total) // 2                 # sobra dividida pros dois lados = 280
 
     for i, carta in enumerate(cartas):
-        caixa = pygame.Rect(50 + i * 250, 140, 220, 300)
+        caixa = pygame.Rect(inicio_x + i * (larg_carta + espaco), 210, larg_carta, 300)
         pygame.draw.rect(screen, (50, 45, 90), caixa)                    # fundo da carta
         pygame.draw.rect(screen, (255, 255, 120), caixa, 3)              # borda
 
@@ -210,7 +225,7 @@ def desenhar_cartas(screen, fonte, fonte_pequena, cartas):
             y += 28
 
     ajuda = fonte_pequena.render("Aperte 1, 2 ou 3 para escolher", True, (255, 255, 255))
-    screen.blit(ajuda, ajuda.get_rect(center=(400, 500)))
+    screen.blit(ajuda, ajuda.get_rect(center=(largura // 2, 570)))
 
     pygame.display.flip()
 

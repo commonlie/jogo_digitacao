@@ -77,6 +77,8 @@ olhando_esquerda = False            # pro herói virar pro lado que está andand
 img_heroi_mapa = heroi_parado_mapa[0]   # o desenho do herói neste quadro (muda com a animação)
 vida_vista = 0                      # vida do herói no quadro anterior (pra perceber que ele levou dano)
 dano_ate = 0                        # até quando mostrar o herói "machucado" (em milissegundos)
+vida_inimigo_vista = 0              # vida do inimigo no quadro anterior (pra perceber que ele levou dano)
+dano_inimigo_ate = 0                # até quando o inimigo fica piscando de vermelho (em milissegundos)
 
 jogador = pygame.Rect(POSICAO_INICIAL[0], POSICAO_INICIAL[1], 40, 40)   # retângulo do jogador no mapa
 
@@ -222,6 +224,8 @@ while running:
                 mensagem = ""
                 vida_vista = heroi.vida               # começa a vigiar a vida do herói
                 dano_ate = 0
+                vida_inimigo_vista = inimigo_atual.vida   # começa a vigiar a vida do inimigo
+                dano_inimigo_ate = 0
                 inicio_turno = pygame.time.get_ticks()   # o relógio do primeiro turno começa agora
                 tela = "batalha"
                 break                                 # já achou um, não precisa olhar os outros
@@ -256,8 +260,13 @@ while running:
             img_heroi_batalha = heroi_dano_batalha[0]
         else:
             img_heroi_batalha = frame_atual(heroi_parado_batalha)
+        # mesma ideia do herói: a vida do inimigo caiu desde o último quadro? então ele acabou de apanhar
+        if inimigo_atual.vida < vida_inimigo_vista:
+            dano_inimigo_ate = pygame.time.get_ticks() + 400     # fica vermelho e tremendo por 0,4 s
+        vida_inimigo_vista = inimigo_atual.vida                  # memoriza pra comparar no próximo quadro
+        inimigo_machucado = pygame.time.get_ticks() < dano_inimigo_ate   # True enquanto estiver no efeito
         desenhar(screen, fonte, fonte_pequena, text, inimigo_atual, heroi, mensagem,
-                 habilidades_heroi, tempo_restante, img_heroi_batalha, fundo_mapa)
+                 habilidades_heroi, tempo_restante, img_heroi_batalha, fundo_mapa, inimigo_machucado)
     elif tela == "cartas":
         desenhar_cartas(screen, fonte, fonte_pequena, cartas_oferecidas)
     elif tela == "fim":
