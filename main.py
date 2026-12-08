@@ -11,8 +11,8 @@ from animacao import carregar_frames, frame_atual
 
 pygame.init()
 
-screen = pygame.display.set_mode(size=(1280, 720))     # cria a janela
-clock = pygame.time.Clock()                           # relógio: limita o jogo a 60 quadros por segundo
+clock = pygame.time.Clock()
+screen = pygame.display.set_mode(size=(1280, 720 ))
 
 # ---------- SPRITES DOS MAGOS (carregados UMA vez, depois do set_mode) ----------
 # um mago de cada cor: fogo = vermelho, agua = azul, terra = marrom
@@ -33,8 +33,28 @@ heroi_andando_mapa = SPRITES_HEROI[CLASSES[0]["elemento"]]["andando_mapa"]
 heroi_parado_batalha = SPRITES_HEROI[CLASSES[0]["elemento"]]["parado_batalha"]
 heroi_dano_batalha = SPRITES_HEROI[CLASSES[0]["elemento"]]["dano_batalha"]
 
-fonte = pygame.font.Font(None, 60)                    # fontes criadas UMA vez, fora do laço
-fonte_pequena = pygame.font.Font(None, 30)
+img_jogo = pygame.image.load("imagens/fundo_jogo.jpg").convert()
+fundo_mapa = pygame.transform.scale(img_jogo, (1280, 720))
+
+fundo_desfocado = pygame.transform.smoothscale(
+    pygame.transform.smoothscale(fundo_mapa, (160, 90)),
+    (1280, 720)
+) 
+
+fundo_inicio = fundo_desfocado.copy()
+tela_escura = pygame.Surface((1280, 720), pygame.SRCALPHA)
+tela_escura.fill((0, 0, 0, 140))
+fundo_inicio.blit(tela_escura, (0, 0))
+
+botao_comecar = pygame.Rect(0, 0, 350, 90)
+botao_comecar.center = (640, 300)
+botao_sair = pygame.Rect(0, 0, 350, 90)
+botao_sair.center = (640, 440)
+
+
+fonte = pygame.font.SysFont("snapitc", 72)
+fonte_sub = pygame.font.SysFont("swiss721extended", 34)                      # fontes criadas UMA vez, fora do laço
+fonte_pequena = pygame.font.SysFont("tempussansitc", 22)
 
 VELOCIDADE = 5                                        # pixels que o jogador anda por quadro
 POSICAO_INICIAL = (50, 275)                           # onde o jogador nasce no mapa
@@ -65,6 +85,12 @@ onda_atual = 0                      # em qual onda estamos (0, 1 ou 2)
 inimigos = ondas[onda_atual]        # inimigos que estão no mapa AGORA
 inimigo_atual = None                # o inimigo que o jogador está enfrentando na batalha
 
+classe_magos = []
+for i in range(3):
+    card = pygame.Rect(0, 0, 330, 440)
+    card.center = (260 + i * 380, 365)  # 260, 640, 1020
+    classe_magos.append(card)
+
 # ---------- LAÇO PRINCIPAL ----------
 while running:
 
@@ -73,6 +99,20 @@ while running:
         if event.type == pygame.QUIT:                 # fechar a janela funciona em QUALQUER tela
             running = False
 
+        indice_escolhido = None                       # qual classe foi escolhida neste evento (0, 1 ou 2)
+
+        # ----- cliques do mouse (só o botão esquerdo) -----
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if tela == "menu":
+                if botao_comecar.collidepoint(event.pos):
+                    tela = "classe"
+                elif botao_sair.collidepoint(event.pos):
+                    running = False
+            elif tela == "classe":
+                for i, card in enumerate(classe_magos):
+                    if card.collidepoint(event.pos):
+                        indice_escolhido = i             # clicou no card do mago i
+
         if event.type == pygame.KEYDOWN:              # uma tecla foi apertada
 
             if tela == "menu":
@@ -80,19 +120,9 @@ while running:
                     tela = "classe"
 
             elif tela == "classe":
-                # teclas 1, 2 e 3 escolhem a classe (fogo, água, terra)
+                # teclas 1, 2 e 3 também escolhem a classe (fogo, água, terra)
                 if event.key in (pygame.K_1, pygame.K_2, pygame.K_3):
-                    elemento = CLASSES[event.key - pygame.K_1]["elemento"]
-                    # nome, vida, mana, ataque, defesa, elemento, crítico%, esquiva%
-                    heroi = Entidades("Herói", 100, MANA_MAXIMA, 20, 3, elemento, 15, 10, pos=POSICAO_INICIAL)
-                    habilidades_heroi = HABILIDADES[elemento]
-                    # pega os desenhos do mago da cor da classe escolhida
-                    sprites = SPRITES_HEROI[elemento]
-                    heroi_parado_mapa = sprites["parado_mapa"]
-                    heroi_andando_mapa = sprites["andando_mapa"]
-                    heroi_parado_batalha = sprites["parado_batalha"]
-                    heroi_dano_batalha = sprites["dano_batalha"]
-                    tela = "mapa"
+                    indice_escolhido = event.key - pygame.K_1
 
             # na tela "mapa" não tem nada aqui: andar é tratado mais abaixo (teclas seguradas)
 
@@ -141,6 +171,20 @@ while running:
             elif tela == "fim" or tela == "derrota":
                 if event.key == pygame.K_RETURN:
                     running = False                   # ENTER nas telas finais fecha o jogo
+
+        # ----- classe escolhida (por clique ou por tecla): cria o herói e vai pro mapa -----
+        if tela == "classe" and indice_escolhido is not None:
+            elemento = CLASSES[indice_escolhido]["elemento"]
+            # nome, vida, mana, ataque, defesa, elemento, crítico%, esquiva%
+            heroi = Entidades("Herói", 100, MANA_MAXIMA, 20, 3, elemento, 15, 10, pos=POSICAO_INICIAL)
+            habilidades_heroi = HABILIDADES[elemento]
+            # pega os desenhos do mago da cor da classe escolhida
+            sprites = SPRITES_HEROI[elemento]
+            heroi_parado_mapa = sprites["parado_mapa"]
+            heroi_andando_mapa = sprites["andando_mapa"]
+            heroi_parado_batalha = sprites["parado_batalha"]
+            heroi_dano_batalha = sprites["dano_batalha"]
+            tela = "mapa"
 
     # ===== 2) ATUALIZAR: mover o jogador, checar colisão e o relógio do turno =====
     if tela == "mapa":
@@ -194,10 +238,11 @@ while running:
 
     # ===== 3) DESENHAR: cada tela tem a sua função (cada uma já faz o seu flip) =====
     if tela == "menu":
-        desenhar_menu(screen, fonte, fonte_pequena)
+        desenhar_menu(screen, fonte, fonte_pequena, fundo_inicio=fundo_inicio, botao_comecar=botao_comecar, botao_sair=botao_sair, mouse_pos=pygame.mouse.get_pos())
     elif tela == "classe":
-        desenhar_classe(screen, fonte, fonte_pequena, CLASSES, HABILIDADES,
-                        [SPRITES_HEROI[c["elemento"]]["menu"] for c in CLASSES])
+        desenhar_classe(screen, fonte_pequena, fonte_sub, fundo_inicio, CLASSES, HABILIDADES, classe_magos,
+                        mouse_pos=pygame.mouse.get_pos(),
+                        frames_classes=[SPRITES_HEROI[c["elemento"]]["menu"] for c in CLASSES])
     elif tela == "mapa":
         desenhar_mapa(screen, fonte_pequena, jogador, inimigos, img_heroi_mapa)
     elif tela == "batalha":
@@ -212,7 +257,7 @@ while running:
         else:
             img_heroi_batalha = frame_atual(heroi_parado_batalha)
         desenhar(screen, fonte, fonte_pequena, text, inimigo_atual, heroi, mensagem,
-                 habilidades_heroi, tempo_restante, img_heroi_batalha)
+                 habilidades_heroi, tempo_restante, img_heroi_batalha, fundo_mapa)
     elif tela == "cartas":
         desenhar_cartas(screen, fonte, fonte_pequena, cartas_oferecidas)
     elif tela == "fim":
