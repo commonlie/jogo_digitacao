@@ -83,8 +83,8 @@ def desenhar_classe(screen, fonte_pequena, fonte_sub, fundo_inicio, classes, hab
     pygame.display.flip()
 
 
-def desenhar_mapa(screen, fonte_pequena, jogador, inimigos, img_heroi):
-    screen.fill((30, 70, 40))  # "chão" verde escuro
+def desenhar_mapa(screen, fonte_pequena, jogador, inimigos, img_heroi, fundo_monstros):
+    screen.blit(fundo_monstros, (0, 0))  # "chão" verde escuro
 
     # percorre a lista de inimigos que ainda estão vivos no mapa
     for inimigo in inimigos:

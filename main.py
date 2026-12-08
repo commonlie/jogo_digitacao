@@ -40,6 +40,13 @@ fundo_mapa = pygame.transform.scale(img_jogo, (1280, 720))
 img_derrota = pygame.image.load("imagens/fundo_derrota.jpg").convert()
 fundo_derrota = pygame.transform.scale(img_derrota, (1280, 720))
 
+img_monstros = pygame.image.load("imagens/fundo_monstros.jpeg").convert()
+fundo_monstros = pygame.transform.scale(img_monstros, (1280, 720))
+# fundo_monstros = pygame.transform.scale(
+#     pygame.transform.scale(fundo_monstros, (640, 360)),
+#     (1280, 720)
+# )
+
 def animacao_gif(caminho, tamanho_tela):
     gif = Image.open(caminho)
     frames = []
@@ -83,7 +90,7 @@ fonte_pequena = pygame.font.SysFont("tempussansitc", 22)
 fonte_fim = pygame.font.SysFont("Impact", 72)
 
 VELOCIDADE = 5                                        # pixels que o jogador anda por quadro
-POSICAO_INICIAL = (50, 275)                           # onde o jogador nasce no mapa
+POSICAO_INICIAL = (100, 370)                           # onde o jogador nasce no mapa
 TEMPO_TURNO = 10                                      # segundos que o jogador tem pra agir em cada turno
 
 # ---------- ESTADO DO JOGO (tudo que muda durante a partida) ----------
@@ -274,7 +281,7 @@ while running:
                         mouse_pos=pygame.mouse.get_pos(),
                         frames_classes=[SPRITES_HEROI[c["elemento"]]["menu"] for c in CLASSES])
     elif tela == "mapa":
-        desenhar_mapa(screen, fonte_pequena, jogador, inimigos, img_heroi_mapa)
+        desenhar_mapa(screen, fonte_pequena, jogador, inimigos, img_heroi_mapa, fundo_monstros)
     elif tela == "batalha":
         # math.ceil arredonda pra cima: 9.2s restantes aparece como 10
         tempo_restante = max(0, math.ceil(bonus["tempo"] - (pygame.time.get_ticks() - inicio_turno) / 1000))
