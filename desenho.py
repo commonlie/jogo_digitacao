@@ -1,4 +1,5 @@
 import pygame  # cada função de desenho termina com pygame.display.flip()
+from animacao import imagem_inimigo, frame_atual
 
 
 def quebrar_texto(fonte, texto, largura):
@@ -41,7 +42,7 @@ def desenhar_menu(screen, fonte, fonte_pequena, fundo_inicio, botao_comecar, bot
 
     pygame.display.flip()
 
-def desenhar_classe(screen, fonte_pequena, fonte_sub, fundo_inicio, classes, habilidades, cards_classe, mouse_pos):
+def desenhar_classe(screen, fonte_pequena, fonte_sub, fundo_inicio, classes, habilidades, cards_classe, mouse_pos, frames_classes):
     screen.blit(fundo_inicio, (0, 0))
 
     titulo = fonte_sub.render("ESCOLHA SEU MAGO", True, (255, 255, 255))
@@ -62,10 +63,9 @@ def desenhar_classe(screen, fonte_pequena, fonte_sub, fundo_inicio, classes, hab
         nome = fonte_sub.render(f"{i + 1} - {classe['nome']}", True, classe["cor"])
         screen.blit(nome, nome.get_rect(center=(centro_x, card.top + 45)))
 
-        # Sprite / quadrado do mago
-        quadrado = pygame.Rect(0, 0, 90, 90)
-        quadrado.center = (centro_x, card.top + 130)
-        pygame.draw.rect(screen, classe["cor"], quadrado, border_radius=8)
+        # O mago da classe, parado (com a animação rodando)
+        img_mago = frame_atual(frames_classes[i])
+        screen.blit(img_mago, img_mago.get_rect(midbottom=(centro_x, card.top + 185)))
 
         # As 4 habilidades da classe (agora usando o y dinâmico!)
         y = card.top + 215
@@ -80,16 +80,19 @@ def desenhar_classe(screen, fonte_pequena, fonte_sub, fundo_inicio, classes, hab
 
     pygame.display.flip()
 
-def desenhar_mapa(screen, fonte_pequena, jogador, inimigos):
+
+def desenhar_mapa(screen, fonte_pequena, jogador, inimigos, img_heroi):
     screen.fill((30, 70, 40))  # "chão" verde escuro
 
     # percorre a lista de inimigos que ainda estão vivos no mapa
     for inimigo in inimigos:
-        screen.blit(inimigo.image, inimigo.rect)
+        img_mapa = pygame.transform.flip(imagem_inimigo(inimigo, "mapa"), True, False)   # frame atual, espelhado
+        screen.blit(img_mapa, inimigo.rect)
         nome = fonte_pequena.render(inimigo.nome, True, (255, 255, 255))
-        screen.blit(nome, (inimigo.rect.x, inimigo.rect.y - 22))
+        screen.blit(nome, nome.get_rect(midbottom=(inimigo.rect.centerx, inimigo.rect.y - 4)))
 
-    pygame.draw.rect(screen, (240, 220, 80), jogador)  # o jogador (quadrado amarelo)
+    # o herói: os pés ficam na base do retângulo "jogador" (que continua sendo a caixa de colisão)
+    screen.blit(img_heroi, img_heroi.get_rect(midbottom=jogador.midbottom))
 
     ajuda = fonte_pequena.render("Setas ou WASD: andar  |  Encoste num inimigo para lutar", True, (255, 255, 255))
     screen.blit(ajuda, (10, 10))
@@ -97,55 +100,87 @@ def desenhar_mapa(screen, fonte_pequena, jogador, inimigos):
     pygame.display.flip()
 
 
-def desenhar(screen, fonte, fonte_pequena, text, inimigo, heroi, mensagem, habilidades, tempo_restante):
-    # tela de BATALHA
-    screen.fill((30, 30, 60))
+def desenhar_texto(screen, fonte, texto, cor, largura_max=None, **posicao):
+    # Escreve um texto com sombra preta (pra dar pra ler em cima do fundo).
+    # largura_max: se o texto for mais largo que isso, ele é encolhido pra caber.
+    # **posicao: onde colocar, ex.: topleft=(10, 10) ou midbottom=(300, 200)
+    img = fonte.render(texto, True, cor)
+    sombra = fonte.render(texto, True, (0, 0, 0))
+    if largura_max and img.get_width() > largura_max:
+        tamanho = (largura_max, round(img.get_height() * largura_max / img.get_width()))
+        img = pygame.transform.smoothscale(img, tamanho)
+        sombra = pygame.transform.smoothscale(sombra, tamanho)
+    rect = img.get_rect(**posicao)
+    screen.blit(sombra, rect.move(2, 2))
+    screen.blit(img, rect)
+    return rect
 
-    # herói à esquerda, inimigo à direita
-    screen.blit(heroi.image, (150, 200))
-    screen.blit(inimigo.image, (550, 200))
+
+def sombra_no_chao(screen, rect, chao):
+    # uma elipse escura embaixo dos pés: dá a sensação de que o personagem está apoiado no chão
+    sombra = pygame.Surface((int(rect.width * 0.8), 26), pygame.SRCALPHA)
+    pygame.draw.ellipse(sombra, (0, 0, 0, 110), sombra.get_rect())
+    screen.blit(sombra, sombra.get_rect(center=(rect.centerx, chao - 4)))
+
+
+def desenhar(screen, fonte, fonte_pequena, text, inimigo, heroi, mensagem, habilidades, tempo_restante, img_heroi, fundo):
+    # tela de BATALHA
+    screen.blit(fundo, (0, 0))                              # o cenário
+
+    # herói à esquerda, inimigo à direita, com os pés no piso de pedra do cenário
+    chao = 670                                              # y dos pés (meio do piso)
+    largura = screen.get_width()
+    heroi_rect = img_heroi.get_rect(midbottom=(230, chao))
+    sombra_no_chao(screen, heroi_rect, chao)
+    screen.blit(img_heroi, heroi_rect)
 
     # nome e vida de cada um em cima do seu boneco
-    heroi_label = fonte_pequena.render(f"{heroi.nome}  Vida: {heroi.vida}/{heroi.vida_max}", True, (255, 255, 255))
-    screen.blit(heroi_label, (150, 160))
-    inimigo_label = fonte_pequena.render(f"{inimigo.nome}  Vida: {inimigo.vida}", True, (255, 255, 255))
-    screen.blit(inimigo_label, inimigo_label.get_rect(topright=(795, 160)))
+    desenhar_texto(screen, fonte_pequena, f"Mana: {heroi.mana}/{heroi.mana_max}", (80, 170, 255),
+                   midbottom=(heroi_rect.centerx, heroi_rect.y - 8))
+    desenhar_texto(screen, fonte_pequena, f"{heroi.nome}  Vida: {heroi.vida}/{heroi.vida_max}", (255, 255, 255),
+                   midbottom=(heroi_rect.centerx, heroi_rect.y - 8 - 26))
 
-    nome_image = fonte.render(inimigo.nome, True, (255, 200, 80))
-    screen.blit(nome_image, (5, 5))
+    if inimigo.esta_vivo():                                  # inimigo derrotado some da tela
+        img_inimigo = imagem_inimigo(inimigo, "batalha")
+        img_inimigo = pygame.transform.flip(img_inimigo, True, False)   # espelha: o inimigo olha pro herói
+        inimigo_rect = img_inimigo.get_rect(midbottom=(largura - 230, chao))
+        sombra_no_chao(screen, inimigo_rect, chao)
+        screen.blit(img_inimigo, inimigo_rect)
+        desenhar_texto(screen, fonte_pequena, f"{inimigo.nome}  Vida: {inimigo.vida}", (255, 255, 255),
+                       midbottom=(inimigo_rect.centerx, inimigo_rect.y - 8))
 
-    life_image = fonte.render(f"Vida: {inimigo.vida}", True, (255, 255, 255))
-    screen.blit(life_image, (5, 50))
-    mana_image = fonte.render(f"Mana: {heroi.mana}/{heroi.mana_max}", True, (80, 160, 255))
-    screen.blit(mana_image, (5, 100))
+    desenhar_texto(screen, fonte, inimigo.nome, (255, 200, 80), topleft=(10, 5))
 
     if inimigo.esta_vivo():
         # contador do turno: fica vermelho nos últimos 3 segundos
         cor_tempo = (255, 80, 80) if tempo_restante <= 3 else (255, 255, 255)
-        tempo_image = fonte_pequena.render(f"Tempo: {tempo_restante}s", True, cor_tempo)
-        screen.blit(tempo_image, tempo_image.get_rect(topright=(795, 8)))
+        desenhar_texto(screen, fonte_pequena, f"Tempo: {tempo_restante}s", cor_tempo, topright=(largura - 15, 12))
+
+    # painel escuro no meio da tela (entre os dois personagens) onde ficam os textos
+    painel = pygame.Surface((540, 375), pygame.SRCALPHA)
+    painel.fill((0, 0, 0, 130))
+    screen.blit(painel, (350, 230))
+    x = 370                                                  # começo dos textos dentro do painel
+
+    if inimigo.esta_vivo():
+        # lista de habilidades da classe (nome e custo), pra lembrar o que digitar
+        desenhar_texto(screen, fonte_pequena, "Habilidades:", (255, 200, 80), topleft=(x, 245))
+        y = 275
+        for nome_hab, dados in habilidades.items():
+            desenhar_texto(screen, fonte_pequena, f"{nome_hab} ({dados['custo']})", (210, 210, 210), topleft=(x, y))
+            y += 26
     else:
-        win_image = fonte.render("Inimigo derrotado!", True, (0, 255, 0))
-        screen.blit(win_image, (5, 300))
-        continua_image = fonte.render("ENTER para continuar", True, (255, 255, 255))
-        screen.blit(continua_image, (5, 360))
+        desenhar_texto(screen, fonte, "Inimigo derrotado!", (0, 255, 0), largura_max=500, center=(620, 295))
+        desenhar_texto(screen, fonte_pequena, "ENTER para continuar", (255, 255, 255), center=(620, 360))
 
-    # lista de habilidades da classe (nome e custo), pra lembrar o que digitar
-    screen.blit(fonte_pequena.render("Habilidades:", True, (255, 200, 80)), (480, 270))
-    y = 298
-    for nome_hab, dados in habilidades.items():
-        linha = fonte_pequena.render(f"{nome_hab} ({dados['custo']})", True, (200, 200, 200))
-        screen.blit(linha, (480, y))
+    # o que aconteceu no último turno (quebrado em linhas pra caber no painel)
+    y = 390
+    for linha in quebrar_texto(fonte_pequena, mensagem, 500)[:4]:
+        desenhar_texto(screen, fonte_pequena, linha, (255, 255, 255), topleft=(x, y))
         y += 26
 
-    # o que aconteceu no último turno (quebrado em linhas pra caber na janela)
-    y = 430
-    for linha in quebrar_texto(fonte_pequena, mensagem, 790)[:4]:
-        screen.blit(fonte_pequena.render(linha, True, (255, 255, 255)), (5, y))
-        y += 26
-
-    image = fonte.render("> " + text, True, (255, 0, 0))
-    screen.blit(image, (5, 540))
+    # o que o jogador está digitando (encolhe se ficar comprido)
+    desenhar_texto(screen, fonte, "> " + text, (255, 90, 90), largura_max=500, topleft=(x, 515))
 
     pygame.display.flip()
 
