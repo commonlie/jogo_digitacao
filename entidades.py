@@ -29,7 +29,6 @@ class Entidades:
         return self.vida > 0
 
     def iniciar_turno(self):
-        """Reseta estados temporários de 1 rodada ao chegar a vez da entidade."""
         self.defendendo = False
 
     def defender(self):
