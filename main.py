@@ -2,8 +2,7 @@ import math
 import pygame
 from PIL import Image
 from batalha import usar_habilidade, encerrar_turno, inimigo_derrotado
-from desenho import (desenhar_menu, desenhar_classe, desenhar_mapa, desenhar,
-                     desenhar_cartas, desenhar_fim, desenhar_derrota)
+from desenho import (desenhar_menu, desenhar_classe, desenhar_mapa, desenhar,desenhar_cartas, desenhar_fim, desenhar_derrota)
 from habilidades import HABILIDADES, CLASSES
 from inimigos import criar_ondas, MANA_MAXIMA
 from entidades import Entidades
@@ -54,9 +53,7 @@ def animacao_gif(caminho, tamanho_tela):
     for i in range(gif.n_frames):
         gif.seek(i)
         frame = gif.convert("RGBA")
-        surf = pygame.image.fromstring(
-            frame.tobytes(), frame.size, "RGBA"
-        ).convert_alpha()
+        surf = pygame.image.fromstring(frame.tobytes(), frame.size, "RGBA").convert_alpha()
         surf = pygame.transform.scale(surf, tamanho_tela)
         frames.append(surf)
     return frames
@@ -185,8 +182,7 @@ while running:
                     text = text[:-1]                  # apaga a última letra
                 elif event.key == pygame.K_RETURN:
                     # Enter = "lançar a habilidade". Devolve a mensagem e se o turno foi gasto.
-                    mensagem, perdeu_turno = usar_habilidade(text, heroi, inimigo_atual,
-                                                             habilidades_heroi, bonus["tolerancia"])
+                    mensagem, perdeu_turno = usar_habilidade(text, heroi, inimigo_atual,habilidades_heroi, bonus["tolerancia"])
                     if perdeu_turno:
                         mensagem = encerrar_turno(mensagem, inimigo_atual, heroi)   # o inimigo contra-ataca
                         inicio_turno = pygame.time.get_ticks()                      # novo turno, relógio zera
@@ -298,8 +294,7 @@ while running:
             dano_inimigo_ate = pygame.time.get_ticks() + 400     # fica vermelho e tremendo por 0,4 s
         vida_inimigo_vista = inimigo_atual.vida                  # memoriza pra comparar no próximo quadro
         inimigo_machucado = pygame.time.get_ticks() < dano_inimigo_ate   # True enquanto estiver no efeito
-        desenhar(screen, fonte, fonte_pequena, text, inimigo_atual, heroi, mensagem,
-                 habilidades_heroi, tempo_restante, img_heroi_batalha, fundo_mapa, inimigo_machucado)
+        desenhar(screen, fonte, fonte_pequena, text, inimigo_atual, heroi, mensagem, habilidades_heroi, tempo_restante, img_heroi_batalha, fundo_mapa, inimigo_machucado)
     elif tela == "cartas":
         desenhar_cartas(screen, fonte, fonte_pequena, cartas_oferecidas)
     elif tela == "fim":
