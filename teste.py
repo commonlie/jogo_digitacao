@@ -1,1 +1,0 @@
-print("Quantidade de frames:", len('imagens/gif_derrota.gif'))

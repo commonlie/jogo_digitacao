@@ -19,7 +19,6 @@ HABILIDADES = {
     },
 }
 
-# Dados da tela de escolha de classe: nome na tela e cor do quadrado.
 CLASSES = [
     {"elemento": "fogo",  "nome": "FOGO",  "cor": (220, 70, 40)},
     {"elemento": "agua",  "nome": "ÁGUA",  "cor": (60, 120, 230)},
